@@ -17,10 +17,13 @@ Single source of product rules: always align code and copy with [docs/DESIGN.md]
 
 ## Architecture hints
 
-- **watchOS target**: primary UI (SwiftUI), complications, background refresh where allowed.
-- **Optional iOS companion**: onboarding, legal text, deeper charts; sync via WatchConnectivity if needed.
-- **HealthKit**: request read types explicitly; document each type in App Store privacy nutrition labels.
-- **State**: persist realm, minor stage, total EXP, last-processed HK anchor dates, tribulation cooldowns, debuff flags locally on watch.
+- **Shared 分层（物理目录）**：`Core`（存档/公式）→ `Health` / `Weather` / `Features/*`；`UI` 提供 Chrome 与共用视图。勿让 Core 依赖 UI/Features。
+- **watchOS target**：主界面、闭关、部分同步；Complications 仅链 Core + 必要读写。
+- **iOS companion**：洞府首页、奇遇、天气背景、后台刷新；与 Watch 经 App Group 共享 JSON。
+- **HealthKit**：请求读类型写清 Usage Description；ASC 隐私标签与真实类型一致。
+- **Location（可选）**：仅天气异象；拒绝则随机背景。洞天福地现为户外 Workout 代理，非 GPS。
+- **State**：`cultivation_state.json`（境界、EXP、HK anchor、渡劫冷却、debuff）。
+- **缺口清单**：[docs/STATUS.md](../../../docs/STATUS.md)。
 
 ## HealthKit mapping (implementation)
 

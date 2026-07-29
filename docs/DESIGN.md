@@ -130,5 +130,8 @@ EXP_{level} = Base \times (MajorLevel^3) \times (MinorLevel \times 1.2)
 | 表盘 Complications | Widget Extension | ✅ |
 | 本周奇遇 + 通知 | 圆环/运动目标绑定 | ✅ |
 | 洞天福地 | 户外锻炼代理（非 GPS） | ✅ 简化 |
+| 天气异象背景 | 定位可选 + Open-Meteo | ✅ |
+| 玉简 UI / 洞府首页 | CultivationChrome | ✅ |
 | 持久化 | App Group JSON（非 SwiftData / 非 iCloud） | ✅ |
 | 合规 | PrivacyInfo + 健康用途说明 | ⏳ ASC 问卷人工 |
+| 未完成总表 | [STATUS.md](STATUS.md) | 持续更新 |

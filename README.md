@@ -10,42 +10,60 @@
 
 ---
 
-## 文档与 Cursor Skills
+## 文档
 
 | 资源 | 路径 |
 |------|------|
-| 完整产品设计方案 | [docs/DESIGN.md](docs/DESIGN.md) |
-| 工程进度 | [process.md](process.md) |
+| **未完成 / 待办总表** | [docs/STATUS.md](docs/STATUS.md) |
+| 完整产品设计 | [docs/DESIGN.md](docs/DESIGN.md) |
+| 工程进度与变更记录 | [process.md](process.md) |
 | Agent 实现指引 | [.cursor/skills/pacetranscend/SKILL.md](.cursor/skills/pacetranscend/SKILL.md) |
-| 公式与数值速查 | [.cursor/skills/pacetranscend/reference-formulas.md](.cursor/skills/pacetranscend/reference-formulas.md) |
-| App Store / 隐私清单 | [.cursor/skills/pacetranscend-app-store/SKILL.md](.cursor/skills/pacetranscend-app-store/SKILL.md) |
+| 公式速查 | [.cursor/skills/pacetranscend/reference-formulas.md](.cursor/skills/pacetranscend/reference-formulas.md) |
+| App Store / 隐私 | [.cursor/skills/pacetranscend-app-store/SKILL.md](.cursor/skills/pacetranscend-app-store/SKILL.md) |
 
 ---
 
 ## 已实现能力
 
-- HealthKit → 灵力（千卡 / 步数 / 锻炼）+ 睡眠 / RHR 心境 + HRV 渡劫加成
-- 熬夜 / 久坐 / 断修惩罚；状态标签；双色进度条
-- 八重雷劫自动判定、闭关修炼（手表 Live Workout）、表盘 Complications
-- 本周奇遇（绑定圆环 / 运动目标）+ 周调度本地通知
-- iOS 后台刷新（`BGAppRefreshTask`）
+- HealthKit → 灵力（千卡 / 步数 / 锻炼）+ 睡眠 / RHR 心境 + 体质倍率 + HRV 渡劫加成  
+- 深度睡眠「感悟」、熬夜 / 久坐 / 断修；状态标签；双色进度条  
+- 八重雷劫、闭关修炼（手表 Live Workout）、表盘 Complications  
+- 本周奇遇 + 周调度通知；iOS `BGAppRefresh`  
+- 天气异象背景（定位可选）；玉简 UI / 洞府首页布局  
+
+**还缺什么？** 见 [docs/STATUS.md](docs/STATUS.md)（签名上架、单测、VO2、多语言等）。
 
 ---
 
-## 工程与运行（Xcode / Mac）
+## 工程结构（Shared）
 
-1. 用 **Xcode 15+** 打开 `PaceTranscend.xcodeproj`。
-2. 在 **Signing & Capabilities** 为三 Target 选择同一 **Team**，确认 **App Groups** 含 `group.com.pacetranscend.PaceTranscend`。
-3. 运行 Scheme **PaceTranscend**（嵌入 Watch App）；表盘复杂功能可在真机表盘中添加「灵气修为」。
-4. 修为数据：App Group 内 `cultivation_state.json`（未开通 App Group 时回退 Documents）。
+```
+Shared/
+  Core/       存档、公式、曲线、Widget 读写
+  UI/         玉简 Chrome、印玺、首页块、动效壳
+  Health/     HealthKit、Sync、文案、后台刷新
+  Weather/    异象枚举、定位天气、背景动画
+  Features/   Adventure · Tribulation · Retreat
+```
+
+---
+
+## 运行（Xcode / Mac）
+
+1. 用 **Xcode 15+** 打开 `PaceTranscend.xcodeproj`。  
+2. **Signing & Capabilities**：三 Target 同一 **Team**；App Groups = `group.com.pacetranscend.PaceTranscend`。  
+3. Scheme **PaceTranscend**（嵌入 Watch）；表盘添加「灵气修为」。  
+4. 数据：App Group `cultivation_state.json`（无 Group 时回退 Documents）。  
+
+「沟通灵脉」= 授权读取健康数据以计算修为（仅本机）。
 
 ---
 
 ## 技术说明
 
-- **平台**：iOS 17+ 伴侣 + watchOS 10+ 主体验；SwiftUI；WidgetKit Complications。
-- **数据**：HealthKit（活动能量、步数、睡眠、静息心率、HRV、体能训练、`HKLiveWorkoutBuilder` 等）。
-- **存储**：App Group JSON；无后端。若日后增加 iCloud，需同步更新隐私政策与 App Store 问卷。
+- **平台**：iOS 17+ 伴侣 + watchOS 10+；SwiftUI；WidgetKit。  
+- **权限**：HealthKit；可选定位（天气异象，拒绝则随机背景）。  
+- **存储**：App Group JSON；无后端。若日后 iCloud，需更新隐私政策与 ASC 问卷。  
 
 ---
 
