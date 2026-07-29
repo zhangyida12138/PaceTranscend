@@ -121,12 +121,14 @@ EXP_{level} = Base \times (MajorLevel^3) \times (MinorLevel \times 1.2)
 
 ## 与实现的对应关系（供工程拆分）
 
-| 模块 | 说明 |
-|------|------|
-| HealthKit 授权与读类型 | 活动能量、步数、睡眠、心率、HRV、VO2 Max、站立时间等按需申请 |
-| 领域模型 | MajorLevel、MinorLevel、EXP、倍率状态、Debuff、渡劫任务状态机 |
-| 持久化 | WatchConnectivity 可选同步 iPhone；本地 UserDefaults / SwiftData |
-| UI | SwiftUI + WidgetKit / ClockKit complications |
-| 合规 | 健康类 App 的隐私声明、数据不落服务器（若纯本地）需在 README / App Store 说明 |
-
-更细的实现清单见仓库内 `.cursor/skills/pacetranscend/SKILL.md`。
+| 模块 | 说明 | 实现状态 |
+|------|------|----------|
+| HealthKit 授权与读类型 | 活动能量、步数、睡眠、心率、HRV、站立、Workout 等 | ✅（VO2 Max 未单独玩法） |
+| 灵力 / 心境 / Debuff | 公式见 reference-formulas；熬夜/久坐/断修 | ✅ |
+| 渡劫八重 | HealthKit 自动判定 + HRV 加成 | ✅ |
+| 闭关 `HKLiveWorkoutBuilder` | watchOS | ✅ |
+| 表盘 Complications | Widget Extension | ✅ |
+| 本周奇遇 + 通知 | 圆环/运动目标绑定 | ✅ |
+| 洞天福地 | 户外锻炼代理（非 GPS） | ✅ 简化 |
+| 持久化 | App Group JSON（非 SwiftData / 非 iCloud） | ✅ |
+| 合规 | PrivacyInfo + 健康用途说明 | ⏳ ASC 问卷人工 |

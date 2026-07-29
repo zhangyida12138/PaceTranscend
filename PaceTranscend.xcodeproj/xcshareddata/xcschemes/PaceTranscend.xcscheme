@@ -20,6 +20,34 @@
                ReferencedContainer = "container:PaceTranscend.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "E00000000000000000000003"
+               BuildableName = "PaceTranscend Watch App.app"
+               BlueprintName = "PaceTranscend Watch App"
+               ReferencedContainer = "container:PaceTranscend.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
+         <BuildActionEntry
+            buildForTesting = "YES"
+            buildForRunning = "YES"
+            buildForProfiling = "YES"
+            buildForArchiving = "YES"
+            buildForAnalyzing = "YES">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "E00000000000000000000004"
+               BuildableName = "PaceTranscend Complications.appex"
+               BlueprintName = "PaceTranscend Complications"
+               ReferencedContainer = "container:PaceTranscend.xcodeproj">
+            </BuildableReference>
+         </BuildActionEntry>
       </BuildActionEntries>
    </BuildAction>
    <TestAction

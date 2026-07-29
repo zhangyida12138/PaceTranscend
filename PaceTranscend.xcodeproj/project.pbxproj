@@ -24,6 +24,73 @@
 		E1000000000000000000010F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000027 /* Assets.xcassets */; };
 		E10000000000000000000110 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000029 /* PrivacyInfo.xcprivacy */; };
 		E10000000000000000000111 /* PaceTranscend Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = E00000000000000000000031 /* PaceTranscend Watch App.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		E10000000000000000000112 /* CultivationSpiritFormulas.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000002E /* CultivationSpiritFormulas.swift */; };
+		E10000000000000000000113 /* HealthKitCultivationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000002F /* HealthKitCultivationService.swift */; };
+		E10000000000000000000114 /* CultivationSyncCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000030 /* CultivationSyncCoordinator.swift */; };
+		E10000000000000000000115 /* DualToneProgressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000033 /* DualToneProgressView.swift */; };
+		E10000000000000000000116 /* CultivationSpiritFormulas.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000002E /* CultivationSpiritFormulas.swift */; };
+		E10000000000000000000117 /* HealthKitCultivationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000002F /* HealthKitCultivationService.swift */; };
+		E10000000000000000000118 /* CultivationSyncCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000030 /* CultivationSyncCoordinator.swift */; };
+		E10000000000000000000119 /* DualToneProgressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000033 /* DualToneProgressView.swift */; };
+		E1000000000000000000011A /* HealthKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E00000000000000000000034 /* HealthKit.framework */; };
+		E1000000000000000000011B /* HealthKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E00000000000000000000034 /* HealthKit.framework */; };
+		E1000000000000000000011C /* RetreatActivityKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000038 /* RetreatActivityKind.swift */; };
+		E1000000000000000000011D /* RetreatWorkoutController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000039 /* RetreatWorkoutController.swift */; };
+		E1000000000000000000011E /* RetreatSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000003B /* RetreatSessionView.swift */; };
+		E1000000000000000000011F /* RetreatActivityKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000038 /* RetreatActivityKind.swift */; };
+		E10000000000000000000120 /* RetreatWorkoutController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000039 /* RetreatWorkoutController.swift */; };
+		E10000000000000000000121 /* RetreatSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000003B /* RetreatSessionView.swift */; };
+		E10000000000000000000122 /* PaceTranscendComplicationsBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000040 /* PaceTranscendComplicationsBundle.swift */; };
+		E10000000000000000000123 /* CultivationComplicationWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000041 /* CultivationComplicationWidget.swift */; };
+		E10000000000000000000124 /* CultivationWidgetStateReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000003D /* CultivationWidgetStateReader.swift */; };
+		E10000000000000000000125 /* RealmAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000002A /* RealmAppearance.swift */; };
+		E10000000000000000000126 /* CultivationCurve.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000003F /* CultivationCurve.swift */; };
+		E10000000000000000000127 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000043 /* Assets.xcassets */; };
+		E10000000000000000000128 /* PaceTranscend Complications.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E0000000000000000000003C /* PaceTranscend Complications.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		E10000000000000000000129 /* CultivationCurve.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000003F /* CultivationCurve.swift */; };
+		E1000000000000000000012A /* CultivationWidgetStateReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000003D /* CultivationWidgetStateReader.swift */; };
+		E1000000000000000000012B /* CultivationWidgetReloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000003E /* CultivationWidgetReloader.swift */; };
+		E1000000000000000000012C /* CultivationCurve.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000003F /* CultivationCurve.swift */; };
+		E1000000000000000000012D /* CultivationWidgetStateReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000003D /* CultivationWidgetStateReader.swift */; };
+		E1000000000000000000012E /* CultivationWidgetReloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000003E /* CultivationWidgetReloader.swift */; };
+		E10000000000000000000130 /* CultivationWidgetReloader.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000003E /* CultivationWidgetReloader.swift */; };
+		E10000000000000000000132 /* TribulationChallenge.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000044 /* TribulationChallenge.swift */; };
+		E10000000000000000000133 /* TribulationHealthEvaluator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000045 /* TribulationHealthEvaluator.swift */; };
+		E10000000000000000000134 /* TribulationProgressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000046 /* TribulationProgressView.swift */; };
+		E10000000000000000000135 /* TribulationChallenge.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000044 /* TribulationChallenge.swift */; };
+		E10000000000000000000136 /* TribulationHealthEvaluator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000045 /* TribulationHealthEvaluator.swift */; };
+		E10000000000000000000137 /* TribulationProgressView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000046 /* TribulationProgressView.swift */; };
+		E1000000000000000000013B /* CultivationPersistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000047 /* CultivationPersistence.swift */; };
+		E1000000000000000000013C /* HealthKitAsyncQueries.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000048 /* HealthKitAsyncQueries.swift */; };
+		E1000000000000000000013D /* CultivationTribulationOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000049 /* CultivationTribulationOverlay.swift */; };
+		E1000000000000000000013E /* CultivationPersistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000047 /* CultivationPersistence.swift */; };
+		E1000000000000000000013F /* HealthKitAsyncQueries.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000048 /* HealthKitAsyncQueries.swift */; };
+		E10000000000000000000140 /* CultivationTribulationOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000049 /* CultivationTribulationOverlay.swift */; };
+		E10000000000000000000141 /* CultivationPersistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000047 /* CultivationPersistence.swift */; };
+		E10000000000000000000142 /* CultivationUserFacingMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000004B /* CultivationUserFacingMessage.swift */; };
+		E10000000000000000000143 /* CultivationUserFacingMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000004B /* CultivationUserFacingMessage.swift */; };
+		E10000000000000000000144 /* CultivationSwipeBack.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000004C /* CultivationSwipeBack.swift */; };
+		E10000000000000000000145 /* CultivationSwipeBack.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000004C /* CultivationSwipeBack.swift */; };
+		E10000000000000000000146 /* AdventureCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000004D /* AdventureCoordinator.swift */; };
+		E10000000000000000000147 /* AdventureCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000004D /* AdventureCoordinator.swift */; };
+		E10000000000000000000148 /* AdventureNotificationScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000004E /* AdventureNotificationScheduler.swift */; };
+		E10000000000000000000149 /* AdventureNotificationScheduler.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000004E /* AdventureNotificationScheduler.swift */; };
+		E1000000000000000000014A /* AdventureInvitePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000004F /* AdventureInvitePanel.swift */; };
+		E1000000000000000000014B /* AdventureInvitePanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000004F /* AdventureInvitePanel.swift */; };
+		E1000000000000000000014C /* CultivationBackgroundRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000050 /* CultivationBackgroundRefresh.swift */; };
+		E1000000000000000000014D /* CultivationBackgroundRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000050 /* CultivationBackgroundRefresh.swift */; };
+		E1000000000000000000014E /* WeatherBackdropKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000051 /* WeatherBackdropKind.swift */; };
+		E1000000000000000000014F /* WeatherBackdropKind.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000051 /* WeatherBackdropKind.swift */; };
+		E10000000000000000000150 /* WeatherBackdropController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000052 /* WeatherBackdropController.swift */; };
+		E10000000000000000000151 /* WeatherBackdropController.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000052 /* WeatherBackdropController.swift */; };
+		E10000000000000000000152 /* CultivationWeatherBackdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000053 /* CultivationWeatherBackdrop.swift */; };
+		E10000000000000000000153 /* CultivationWeatherBackdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000053 /* CultivationWeatherBackdrop.swift */; };
+		E10000000000000000000156 /* CultivationChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000055 /* CultivationChrome.swift */; };
+		E10000000000000000000157 /* CultivationChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000055 /* CultivationChrome.swift */; };
+		E10000000000000000000158 /* CultivationHomeSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000056 /* CultivationHomeSections.swift */; };
+		E10000000000000000000159 /* CultivationHomeSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000056 /* CultivationHomeSections.swift */; };
+		E10000000000000000000154 /* CoreLocation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E00000000000000000000054 /* CoreLocation.framework */; };
+		E10000000000000000000155 /* CoreLocation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = E00000000000000000000054 /* CoreLocation.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -33,6 +100,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = E00000000000000000000003;
 			remoteInfo = "PaceTranscend Watch App";
+		};
+		E20000000000000000000203 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F000000000000000F000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E00000000000000000000004;
+			remoteInfo = "PaceTranscend Complications";
 		};
 /* End PBXContainerItemProxy section */
 
@@ -46,6 +120,17 @@
 				E10000000000000000000111 /* PaceTranscend Watch App.app in Embed Watch Content */,
 			);
 			name = "Embed Watch Content";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E20000000000000000000224 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				E10000000000000000000128 /* PaceTranscend Complications.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXCopyFilesBuildPhase section */
@@ -63,10 +148,45 @@
 		E00000000000000000000027 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		E00000000000000000000028 /* PaceTranscendWatchApp.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PaceTranscendWatchApp.entitlements; sourceTree = "<group>"; };
 		E00000000000000000000029 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		E0000000000000000000002A /* RealmAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RealmAppearance.swift; sourceTree = "<group>"; };
-		E0000000000000000000002B /* RealmSealIconView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RealmSealIconView.swift; sourceTree = "<group>"; };
-		E0000000000000000000002C /* TribulationOutcomeOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TribulationOutcomeOverlay.swift; sourceTree = "<group>"; };
-		E0000000000000000000002D /* CultivationLocalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CultivationLocalStore.swift; sourceTree = "<group>"; };
+		E0000000000000000000002A /* RealmAppearance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/RealmAppearance.swift; sourceTree = "<group>"; };
+		E0000000000000000000002B /* RealmSealIconView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/RealmSealIconView.swift; sourceTree = "<group>"; };
+		E0000000000000000000002C /* TribulationOutcomeOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/TribulationOutcomeOverlay.swift; sourceTree = "<group>"; };
+		E0000000000000000000002D /* CultivationLocalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/CultivationLocalStore.swift; sourceTree = "<group>"; };
+		E0000000000000000000002E /* CultivationSpiritFormulas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/CultivationSpiritFormulas.swift; sourceTree = "<group>"; };
+		E0000000000000000000002F /* HealthKitCultivationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Health/HealthKitCultivationService.swift; sourceTree = "<group>"; };
+		E00000000000000000000030 /* CultivationSyncCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Health/CultivationSyncCoordinator.swift; sourceTree = "<group>"; };
+		E00000000000000000000033 /* DualToneProgressView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/DualToneProgressView.swift; sourceTree = "<group>"; };
+		E00000000000000000000034 /* HealthKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = HealthKit.framework; path = System/Library/Frameworks/HealthKit.framework; sourceTree = SDKROOT; };
+		E00000000000000000000038 /* RetreatActivityKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Retreat/RetreatActivityKind.swift; sourceTree = "<group>"; };
+		E00000000000000000000039 /* RetreatWorkoutController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Retreat/RetreatWorkoutController.swift; sourceTree = "<group>"; };
+		E0000000000000000000003B /* RetreatSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Retreat/RetreatSessionView.swift; sourceTree = "<group>"; };
+		E00000000000000000000044 /* TribulationChallenge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Tribulation/TribulationChallenge.swift; sourceTree = "<group>"; };
+		E00000000000000000000045 /* TribulationHealthEvaluator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Tribulation/TribulationHealthEvaluator.swift; sourceTree = "<group>"; };
+		E00000000000000000000046 /* TribulationProgressView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Tribulation/TribulationProgressView.swift; sourceTree = "<group>"; };
+		E00000000000000000000047 /* CultivationPersistence.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/CultivationPersistence.swift; sourceTree = "<group>"; };
+		E00000000000000000000048 /* HealthKitAsyncQueries.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Health/HealthKitAsyncQueries.swift; sourceTree = "<group>"; };
+		E00000000000000000000049 /* CultivationTribulationOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/CultivationTribulationOverlay.swift; sourceTree = "<group>"; };
+		E0000000000000000000003C /* PaceTranscend Complications.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "PaceTranscend Complications.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
+		E0000000000000000000003D /* CultivationWidgetStateReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/CultivationWidgetStateReader.swift; sourceTree = "<group>"; };
+		E0000000000000000000003E /* CultivationWidgetReloader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/CultivationWidgetReloader.swift; sourceTree = "<group>"; };
+		E0000000000000000000003F /* CultivationCurve.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/CultivationCurve.swift; sourceTree = "<group>"; };
+		E00000000000000000000040 /* PaceTranscendComplicationsBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaceTranscendComplicationsBundle.swift; sourceTree = "<group>"; };
+		E00000000000000000000041 /* CultivationComplicationWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CultivationComplicationWidget.swift; sourceTree = "<group>"; };
+		E00000000000000000000042 /* PaceTranscendComplications.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PaceTranscendComplications.entitlements; sourceTree = "<group>"; };
+		E00000000000000000000043 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		E0000000000000000000004A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		E0000000000000000000004B /* CultivationUserFacingMessage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Health/CultivationUserFacingMessage.swift; sourceTree = "<group>"; };
+		E0000000000000000000004C /* CultivationSwipeBack.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/CultivationSwipeBack.swift; sourceTree = "<group>"; };
+		E0000000000000000000004D /* AdventureCoordinator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Adventure/AdventureCoordinator.swift; sourceTree = "<group>"; };
+		E0000000000000000000004E /* AdventureNotificationScheduler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Adventure/AdventureNotificationScheduler.swift; sourceTree = "<group>"; };
+		E0000000000000000000004F /* AdventureInvitePanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Adventure/AdventureInvitePanel.swift; sourceTree = "<group>"; };
+		E00000000000000000000050 /* CultivationBackgroundRefresh.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Health/CultivationBackgroundRefresh.swift; sourceTree = "<group>"; };
+		E00000000000000000000051 /* WeatherBackdropKind.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Weather/WeatherBackdropKind.swift; sourceTree = "<group>"; };
+		E00000000000000000000052 /* WeatherBackdropController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Weather/WeatherBackdropController.swift; sourceTree = "<group>"; };
+		E00000000000000000000053 /* CultivationWeatherBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Weather/CultivationWeatherBackdrop.swift; sourceTree = "<group>"; };
+		E00000000000000000000055 /* CultivationChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/CultivationChrome.swift; sourceTree = "<group>"; };
+		E00000000000000000000056 /* CultivationHomeSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/CultivationHomeSections.swift; sourceTree = "<group>"; };
+		E00000000000000000000054 /* CoreLocation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreLocation.framework; path = System/Library/Frameworks/CoreLocation.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -74,10 +194,21 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E1000000000000000000011A /* HealthKit.framework in Frameworks */,
+				E10000000000000000000154 /* CoreLocation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		E20000000000000000000211 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E1000000000000000000011B /* HealthKit.framework in Frameworks */,
+				E10000000000000000000155 /* CoreLocation.framework in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E20000000000000000000212 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -93,6 +224,7 @@
 				E30000000000000000000302 /* PaceTranscend */,
 				E30000000000000000000303 /* PaceTranscend Watch App */,
 				E30000000000000000000304 /* Shared */,
+				E30000000000000000000306 /* PaceTranscend Complications */,
 				E30000000000000000000305 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -128,8 +260,47 @@
 				E0000000000000000000002B /* RealmSealIconView.swift */,
 				E0000000000000000000002C /* TribulationOutcomeOverlay.swift */,
 				E0000000000000000000002D /* CultivationLocalStore.swift */,
+				E0000000000000000000002E /* CultivationSpiritFormulas.swift */,
+				E0000000000000000000002F /* HealthKitCultivationService.swift */,
+				E00000000000000000000030 /* CultivationSyncCoordinator.swift */,
+				E00000000000000000000033 /* DualToneProgressView.swift */,
+				E00000000000000000000038 /* RetreatActivityKind.swift */,
+				E00000000000000000000039 /* RetreatWorkoutController.swift */,
+				E0000000000000000000003B /* RetreatSessionView.swift */,
+				E0000000000000000000003D /* CultivationWidgetStateReader.swift */,
+				E0000000000000000000003E /* CultivationWidgetReloader.swift */,
+				E0000000000000000000003F /* CultivationCurve.swift */,
+				E00000000000000000000044 /* TribulationChallenge.swift */,
+				E00000000000000000000045 /* TribulationHealthEvaluator.swift */,
+				E00000000000000000000046 /* TribulationProgressView.swift */,
+				E00000000000000000000047 /* CultivationPersistence.swift */,
+				E00000000000000000000048 /* HealthKitAsyncQueries.swift */,
+				E00000000000000000000049 /* CultivationTribulationOverlay.swift */,
+				E0000000000000000000004B /* CultivationUserFacingMessage.swift */,
+				E0000000000000000000004C /* CultivationSwipeBack.swift */,
+				E0000000000000000000004D /* AdventureCoordinator.swift */,
+				E0000000000000000000004E /* AdventureNotificationScheduler.swift */,
+				E0000000000000000000004F /* AdventureInvitePanel.swift */,
+				E00000000000000000000050 /* CultivationBackgroundRefresh.swift */,
+				E00000000000000000000051 /* WeatherBackdropKind.swift */,
+				E00000000000000000000052 /* WeatherBackdropController.swift */,
+				E00000000000000000000053 /* CultivationWeatherBackdrop.swift */,
+				E00000000000000000000055 /* CultivationChrome.swift */,
+				E00000000000000000000056 /* CultivationHomeSections.swift */,
 			);
 			path = Shared;
+			sourceTree = "<group>";
+		};
+		E30000000000000000000306 /* PaceTranscend Complications */ = {
+			isa = PBXGroup;
+			children = (
+				E00000000000000000000040 /* PaceTranscendComplicationsBundle.swift */,
+				E00000000000000000000041 /* CultivationComplicationWidget.swift */,
+				E0000000000000000000004A /* Info.plist */,
+				E00000000000000000000042 /* PaceTranscendComplications.entitlements */,
+				E00000000000000000000043 /* Assets.xcassets */,
+			);
+			path = "PaceTranscend Complications";
 			sourceTree = "<group>";
 		};
 		E30000000000000000000305 /* Products */ = {
@@ -137,6 +308,7 @@
 			children = (
 				E00000000000000000000001 /* PaceTranscend.app */,
 				E00000000000000000000031 /* PaceTranscend Watch App.app */,
+				E0000000000000000000003C /* PaceTranscend Complications.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -170,15 +342,34 @@
 				E20000000000000000000222 /* Sources */,
 				E20000000000000000000211 /* Frameworks */,
 				E20000000000000000000223 /* Resources */,
+				E20000000000000000000224 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				E20000000000000000000231 /* PBXTargetDependency */,
 			);
 			name = "PaceTranscend Watch App";
 			productName = "PaceTranscend Watch App";
 			productReference = E00000000000000000000031 /* PaceTranscend Watch App.app */;
 			productType = "com.apple.product-type.application";
+		};
+		E00000000000000000000004 /* PaceTranscend Complications */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E40000000000000000000405 /* Build configuration list for PBXNativeTarget "PaceTranscend Complications" */;
+			buildPhases = (
+				E20000000000000000000225 /* Sources */,
+				E20000000000000000000212 /* Frameworks */,
+				E20000000000000000000226 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "PaceTranscend Complications";
+			productName = "PaceTranscend Complications";
+			productReference = E0000000000000000000003C /* PaceTranscend Complications.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -194,6 +385,9 @@
 						CreatedOnToolsVersion = 15.0;
 					};
 					E00000000000000000000003 = {
+						CreatedOnToolsVersion = 15.0;
+					};
+					E00000000000000000000004 = {
 						CreatedOnToolsVersion = 15.0;
 					};
 				};
@@ -213,6 +407,7 @@
 			targets = (
 				E00000000000000000000002 /* PaceTranscend */,
 				E00000000000000000000003 /* PaceTranscend Watch App */,
+				E00000000000000000000004 /* PaceTranscend Complications */,
 			);
 		};
 /* End PBXProject section */
@@ -236,6 +431,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		E20000000000000000000226 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E10000000000000000000127 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -249,6 +452,33 @@
 				E10000000000000000000104 /* RealmSealIconView.swift in Sources */,
 				E10000000000000000000105 /* TribulationOutcomeOverlay.swift in Sources */,
 				E10000000000000000000106 /* CultivationLocalStore.swift in Sources */,
+				E10000000000000000000112 /* CultivationSpiritFormulas.swift in Sources */,
+				E10000000000000000000113 /* HealthKitCultivationService.swift in Sources */,
+				E10000000000000000000114 /* CultivationSyncCoordinator.swift in Sources */,
+				E10000000000000000000115 /* DualToneProgressView.swift in Sources */,
+				E1000000000000000000011C /* RetreatActivityKind.swift in Sources */,
+				E1000000000000000000011D /* RetreatWorkoutController.swift in Sources */,
+				E1000000000000000000011E /* RetreatSessionView.swift in Sources */,
+				E10000000000000000000129 /* CultivationCurve.swift in Sources */,
+				E1000000000000000000012A /* CultivationWidgetStateReader.swift in Sources */,
+				E1000000000000000000012B /* CultivationWidgetReloader.swift in Sources */,
+				E10000000000000000000132 /* TribulationChallenge.swift in Sources */,
+				E10000000000000000000133 /* TribulationHealthEvaluator.swift in Sources */,
+				E10000000000000000000134 /* TribulationProgressView.swift in Sources */,
+				E1000000000000000000013B /* CultivationPersistence.swift in Sources */,
+				E1000000000000000000013C /* HealthKitAsyncQueries.swift in Sources */,
+				E1000000000000000000013D /* CultivationTribulationOverlay.swift in Sources */,
+				E10000000000000000000142 /* CultivationUserFacingMessage.swift in Sources */,
+				E10000000000000000000144 /* CultivationSwipeBack.swift in Sources */,
+				E10000000000000000000146 /* AdventureCoordinator.swift in Sources */,
+				E10000000000000000000148 /* AdventureNotificationScheduler.swift in Sources */,
+				E1000000000000000000014A /* AdventureInvitePanel.swift in Sources */,
+				E1000000000000000000014C /* CultivationBackgroundRefresh.swift in Sources */,
+				E1000000000000000000014E /* WeatherBackdropKind.swift in Sources */,
+				E10000000000000000000150 /* WeatherBackdropController.swift in Sources */,
+				E10000000000000000000152 /* CultivationWeatherBackdrop.swift in Sources */,
+				E10000000000000000000156 /* CultivationChrome.swift in Sources */,
+				E10000000000000000000158 /* CultivationHomeSections.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -262,6 +492,47 @@
 				E1000000000000000000010C /* RealmSealIconView.swift in Sources */,
 				E1000000000000000000010D /* TribulationOutcomeOverlay.swift in Sources */,
 				E1000000000000000000010E /* CultivationLocalStore.swift in Sources */,
+				E10000000000000000000116 /* CultivationSpiritFormulas.swift in Sources */,
+				E10000000000000000000117 /* HealthKitCultivationService.swift in Sources */,
+				E10000000000000000000118 /* CultivationSyncCoordinator.swift in Sources */,
+				E10000000000000000000119 /* DualToneProgressView.swift in Sources */,
+				E1000000000000000000011F /* RetreatActivityKind.swift in Sources */,
+				E10000000000000000000120 /* RetreatWorkoutController.swift in Sources */,
+				E10000000000000000000121 /* RetreatSessionView.swift in Sources */,
+				E1000000000000000000012C /* CultivationCurve.swift in Sources */,
+				E1000000000000000000012D /* CultivationWidgetStateReader.swift in Sources */,
+				E1000000000000000000012E /* CultivationWidgetReloader.swift in Sources */,
+				E10000000000000000000135 /* TribulationChallenge.swift in Sources */,
+				E10000000000000000000136 /* TribulationHealthEvaluator.swift in Sources */,
+				E10000000000000000000137 /* TribulationProgressView.swift in Sources */,
+				E1000000000000000000013E /* CultivationPersistence.swift in Sources */,
+				E1000000000000000000013F /* HealthKitAsyncQueries.swift in Sources */,
+				E10000000000000000000140 /* CultivationTribulationOverlay.swift in Sources */,
+				E10000000000000000000143 /* CultivationUserFacingMessage.swift in Sources */,
+				E10000000000000000000145 /* CultivationSwipeBack.swift in Sources */,
+				E10000000000000000000147 /* AdventureCoordinator.swift in Sources */,
+				E10000000000000000000149 /* AdventureNotificationScheduler.swift in Sources */,
+				E1000000000000000000014B /* AdventureInvitePanel.swift in Sources */,
+				E1000000000000000000014D /* CultivationBackgroundRefresh.swift in Sources */,
+				E1000000000000000000014F /* WeatherBackdropKind.swift in Sources */,
+				E10000000000000000000151 /* WeatherBackdropController.swift in Sources */,
+				E10000000000000000000153 /* CultivationWeatherBackdrop.swift in Sources */,
+				E10000000000000000000157 /* CultivationChrome.swift in Sources */,
+				E10000000000000000000159 /* CultivationHomeSections.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E20000000000000000000225 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E10000000000000000000122 /* PaceTranscendComplicationsBundle.swift in Sources */,
+				E10000000000000000000123 /* CultivationComplicationWidget.swift in Sources */,
+				E10000000000000000000124 /* CultivationWidgetStateReader.swift in Sources */,
+				E10000000000000000000125 /* RealmAppearance.swift in Sources */,
+				E10000000000000000000126 /* CultivationCurve.swift in Sources */,
+				E10000000000000000000130 /* CultivationWidgetReloader.swift in Sources */,
+				E10000000000000000000141 /* CultivationPersistence.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -273,6 +544,11 @@
 			target = E00000000000000000000003 /* PaceTranscend Watch App */;
 			targetProxy = E20000000000000000000201 /* PBXContainerItemProxy */;
 		};
+		E20000000000000000000231 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E00000000000000000000004 /* PaceTranscend Complications */;
+			targetProxy = E20000000000000000000203 /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -282,7 +558,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = PaceTranscend/PaceTranscend.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				EMBEDDED_CONTENT_CONTAINS_SWIFT = YES;
 				ENABLE_PREVIEWS = YES;
@@ -290,10 +566,16 @@
 				INFOPLIST_KEY_CFBundleDisplayName = PaceTranscend;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "步履飞升读取活动、睡眠与心率，将健康习惯转化为游戏内灵力与境界进度。数据仅在本机处理，不上传服务器。";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "步履飞升在闭关修炼结束时保存体能训练记录，用于健康 App 与游戏进度一致。";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "步履飞升根据当前位置天气生成修仙主界面氛围背景；拒绝后将使用随机天气背景。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UIBackgroundModes = fetch;
+				INFOPLIST_KEY_BGTaskSchedulerPermittedIdentifiers = "com.pacetranscend.PaceTranscend.refresh";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -316,7 +598,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = PaceTranscend/PaceTranscend.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				EMBEDDED_CONTENT_CONTAINS_SWIFT = YES;
 				ENABLE_PREVIEWS = YES;
@@ -324,10 +606,16 @@
 				INFOPLIST_KEY_CFBundleDisplayName = PaceTranscend;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "步履飞升读取活动、睡眠与心率，将健康习惯转化为游戏内灵力与境界进度。数据仅在本机处理，不上传服务器。";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "步履飞升在闭关修炼结束时保存体能训练记录，用于健康 App 与游戏进度一致。";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "步履飞升根据当前位置天气生成修仙主界面氛围背景；拒绝后将使用随机天气背景。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UIBackgroundModes = fetch;
+				INFOPLIST_KEY_BGTaskSchedulerPermittedIdentifiers = "com.pacetranscend.PaceTranscend.refresh";
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -350,13 +638,17 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "PaceTranscend Watch App/PaceTranscendWatchApp.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = PaceTranscend;
+				INFOPLIST_KEY_CFBundleDisplayName = "步履飞升";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "步履飞升读取活动、睡眠与心率，将健康习惯转化为游戏内灵力与境界进度。数据仅在本机处理，不上传服务器。";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "步履飞升在闭关修炼结束时保存体能训练记录，用于健康 App 与游戏进度一致。";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "步履飞升根据当前位置天气生成修仙主界面氛围背景；拒绝后将使用随机天气背景。";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.pacetranscend.PaceTranscend;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.pacetranscend.PaceTranscend.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -376,13 +668,17 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "PaceTranscend Watch App/PaceTranscendWatchApp.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = PaceTranscend;
+				INFOPLIST_KEY_CFBundleDisplayName = "步履飞升";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "步履飞升读取活动、睡眠与心率，将健康习惯转化为游戏内灵力与境界进度。数据仅在本机处理，不上传服务器。";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "步履飞升在闭关修炼结束时保存体能训练记录，用于健康 App 与游戏进度一致。";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "步履飞升根据当前位置天气生成修仙主界面氛围背景；拒绝后将使用随机天气背景。";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.pacetranscend.PaceTranscend;
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.pacetranscend.PaceTranscend.watchkitapp;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -512,6 +808,68 @@
 			};
 			name = Release;
 		};
+		E50000000000000000000507 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = "PaceTranscend Complications/PaceTranscendComplications.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "PaceTranscend Complications/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pacetranscend.PaceTranscend.watchkitapp.complications;
+				PRODUCT_BUNDLE_PACKAGE_TYPE = "XPC!";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Debug;
+		};
+		E50000000000000000000508 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = "PaceTranscend Complications/PaceTranscendComplications.entitlements";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "PaceTranscend Complications/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pacetranscend.PaceTranscend.watchkitapp.complications;
+				PRODUCT_BUNDLE_PACKAGE_TYPE = "XPC!";
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 10.0;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -538,6 +896,15 @@
 			buildConfigurations = (
 				E50000000000000000000505 /* Debug */,
 				E50000000000000000000506 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E40000000000000000000405 /* Build configuration list for PBXNativeTarget "PaceTranscend Complications" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E50000000000000000000507 /* Debug */,
+				E50000000000000000000508 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
