@@ -21,6 +21,9 @@ public final class CultivationSyncCoordinator: ObservableObject {
     /// 用户已走过授权流程（HealthKit 读权限状态常仍为 notDetermined）。
     @Published public private(set) var didPromptHealthAuth = false
 
+    /// 日指标写入 Store 后的旁路钩子（由 Composition 接线到 Adventure 等 Feature，避免 Health→Features）。
+    public var onMetricsApplied: ((CultivationDayMetrics) -> Void)?
+
     private let healthStore = HKHealthStore()
     private let cultivationStore: CultivationLocalStore
     private static let didPromptKey = "cultivation.didPromptHealthAuth"
@@ -172,8 +175,14 @@ public final class CultivationSyncCoordinator: ObservableObject {
             todayMetrics = metrics
             let gained = cultivationStore.applyHealthMetrics(metrics)
             rebuildStatusTags(metrics: metrics)
-            AdventureCoordinator.shared.updateProgress(with: metrics)
-            if gained > 0 {
+            onMetricsApplied?(metrics)
+            NotificationCenter.default.post(
+                name: CultivationSessionEvents.healthMetricsDidApply,
+                object: metrics
+            )
+            if let retention = cultivationStore.lastRetentionMessage {
+                lastSyncMessage = retention
+            } else if gained > 0 {
                 lastSyncMessage = String(format: "吸纳灵力 +%.0f", gained)
             } else {
                 lastSyncMessage = "已与健康数据同步"
@@ -218,8 +227,13 @@ public final class CultivationSyncCoordinator: ObservableObject {
                 pendingTribulationOutcome = .success
                 lastSyncMessage = "\(eval.challenge.name)条件圆满，雷劫可破！"
             } else if eval.didTimeOut {
-                pendingTribulationOutcome = .failure
-                lastSyncMessage = "劫期已过，渡劫失败"
+                pendingTribulationOutcome = .timeoutFailure
+                lastSyncMessage = "雷劫未应，元气散逸"
+            } else {
+                cultivationStore.applyTribulationProgressMilestone(progress: eval.progress)
+                if let retention = cultivationStore.lastRetentionMessage {
+                    lastSyncMessage = retention
+                }
             }
         } catch {
             lastSyncMessage = CultivationUserFacingMessage.tribulationFailure(error)
@@ -258,6 +272,12 @@ public final class CultivationSyncCoordinator: ObservableObject {
         }
         if cultivationStore.constitutionMultiplier >= 1.25 {
             tags.append(.strongBody)
+        }
+        if cultivationStore.consecutiveRingDays >= 3 {
+            tags.append(.continuousCultivation)
+        }
+        if cultivationStore.breakCultivationWarning {
+            tags.append(.breakWarning)
         }
         activeStatusTags = tags
     }

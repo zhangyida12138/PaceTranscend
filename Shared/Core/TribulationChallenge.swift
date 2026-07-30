@@ -1,6 +1,6 @@
 import Foundation
 
-/// 突破当前大境界所需雷劫（`tier` 1…8 对应 major 1…8 → 下一境，难度递增）。
+/// 突破当前大境界所需雷劫（`tier` 1…11 对应 major 1…11 → 下一境，难度递增）。
 public struct TribulationChallenge: Sendable, Equatable, Identifiable {
     public let tier: Int
     public let name: String
@@ -10,7 +10,7 @@ public struct TribulationChallenge: Sendable, Equatable, Identifiable {
     public var id: Int { tier }
 
     public static func whenBreakingFrom(major: Int) -> TribulationChallenge? {
-        guard major >= 1, major <= 8 else { return nil }
+        guard major >= 1, major < CultivationCurve.maxMajor else { return nil }
         return catalog.first { $0.tier == major }
     }
 
@@ -47,6 +47,9 @@ public struct TribulationChallenge: Sendable, Equatable, Identifiable {
         case 6: .zoneOrDistance(zoneMinutes: 75, km: 6)
         case 7: .consecutiveRings(days: 5, thresholds: .tier5, minSleepHours: 7)
         case 8: .ascension
+        case 9: .consecutiveRings(days: 7, thresholds: .tier6, minSleepHours: 7)
+        case 10: .zoneOrDistance(zoneMinutes: 100, km: 9)
+        case 11: .ascension
         default: .consecutiveRings(days: 3, thresholds: .tier1, minSleepHours: nil)
         }
     }
@@ -99,6 +102,24 @@ public struct TribulationChallenge: Sendable, Equatable, Identifiable {
             name: "飞升劫",
             subtitle: "连续 7 日三环达标，且 24 小时内 ≥ 8 公里或二区 ≥ 90 分钟",
             difficultyStars: 8
+        ),
+        TribulationChallenge(
+            tier: 9,
+            name: "炼虚劫",
+            subtitle: "连续 7 日三环达标，且每晚睡眠 ≥ 7 小时",
+            difficultyStars: 8
+        ),
+        TribulationChallenge(
+            tier: 10,
+            name: "洞真劫",
+            subtitle: "二区心率 ≥ 100 分钟，或 24 小时内 ≥ 9 公里",
+            difficultyStars: 9
+        ),
+        TribulationChallenge(
+            tier: 11,
+            name: "证道劫",
+            subtitle: "连续 7 日三环达标，且 24 小时内 ≥ 8 公里或二区 ≥ 90 分钟",
+            difficultyStars: 9
         )
     ]
 }

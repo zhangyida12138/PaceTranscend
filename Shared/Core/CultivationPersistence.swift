@@ -62,7 +62,7 @@ public enum CultivationProgressResolver {
         expRequired: Double,
         storedFlag: Bool
     ) -> Bool {
-        guard major < 9 else { return false }
+        guard major < CultivationCurve.maxMajor else { return false }
         guard minor >= 4 else { return false }
         if storedFlag { return true }
         return experience >= expRequired

@@ -1,0 +1,203 @@
+import XCTest
+
+final class CultivationSpiritFormulasTests: XCTestCase {
+    func testRawActiveSpiritFromKcalStepsExercise() {
+        let inputs = ActiveSpiritInputs(activeKcal: 100, exerciseMinutes: 10, steps: 1000)
+        // 100 + 50 + 20
+        XCTAssertEqual(CultivationSpiritFormulas.rawActiveSpirit(from: inputs), 170, accuracy: 0.001)
+    }
+
+    func testStepsFloorPerThousand() {
+        let inputs = ActiveSpiritInputs(activeKcal: 0, exerciseMinutes: 0, steps: 1999)
+        XCTAssertEqual(CultivationSpiritFormulas.rawActiveSpirit(from: inputs), 20, accuracy: 0.001)
+    }
+
+    func testDailyBaseSpiritScalesWithMajor() {
+        let m1 = CultivationSpiritFormulas.dailyBaseSpirit(majorLevel: 1, minorLevel: 1)
+        let need1 = CultivationCurve.expRequired(major: 1, minor: 1)
+        XCTAssertEqual(m1, 100 + need1 * 0.01, accuracy: 0.001)
+
+        let m5 = CultivationSpiritFormulas.dailyBaseSpirit(majorLevel: 5, minorLevel: 1)
+        XCTAssertGreaterThan(m5, 500)
+
+        let m12 = CultivationSpiritFormulas.dailyBaseSpirit(majorLevel: 12, minorLevel: 4)
+        XCTAssertGreaterThan(m12, 1200)
+
+        XCTAssertEqual(
+            CultivationSpiritFormulas.dailyBaseSpirit(majorLevel: 99),
+            CultivationSpiritFormulas.dailyBaseSpirit(majorLevel: CultivationCurve.maxMajor)
+        )
+    }
+
+    func testAdventureRewardScalesWithNeed() {
+        let early = CultivationSpiritFormulas.adventureRewardSpirit(majorLevel: 1, minorLevel: 1)
+        XCTAssertEqual(early, CultivationRetentionRules.adventureRewardFloor, accuracy: 0.001)
+
+        let late = CultivationSpiritFormulas.adventureRewardSpirit(majorLevel: 8, minorLevel: 4)
+        let need = CultivationCurve.expRequired(major: 8, minor: 4)
+        XCTAssertEqual(late, need * 0.10, accuracy: 0.001)
+        XCTAssertGreaterThan(late, 80)
+    }
+
+    func testSleepMultiplierBracketsAreExclusive() {
+        XCTAssertEqual(CultivationSpiritFormulas.sleepMultiplier(hours: nil), 1.0)
+        XCTAssertEqual(CultivationSpiritFormulas.sleepMultiplier(hours: 5.9), 0.5)
+        XCTAssertEqual(CultivationSpiritFormulas.sleepMultiplier(hours: 6.5), 1.0)
+        XCTAssertEqual(CultivationSpiritFormulas.sleepMultiplier(hours: 7), 1.2)
+        XCTAssertEqual(CultivationSpiritFormulas.sleepMultiplier(hours: 9), 1.2)
+        XCTAssertEqual(CultivationSpiritFormulas.sleepMultiplier(hours: 9.5), 1.0)
+    }
+
+    func testRestingHeartRateBonus() {
+        XCTAssertEqual(CultivationSpiritFormulas.restingHeartRateBonus(today: 60, baseline: 65), 1.1)
+        XCTAssertEqual(CultivationSpiritFormulas.restingHeartRateBonus(today: 70, baseline: 65), 1.0)
+        XCTAssertEqual(CultivationSpiritFormulas.restingHeartRateBonus(today: nil, baseline: 65), 1.0)
+    }
+
+    func testCombinedMultiplierMultipliesSleepAndRHR() {
+        let m = CultivationSpiritFormulas.combinedMultiplier(sleepHours: 8, todayRHR: 58, rhrBaseline: 62)
+        XCTAssertEqual(m, 1.2 * 1.1, accuracy: 0.001)
+    }
+
+    func testConstitutionMultiplierClamped() {
+        let high = CultivationSpiritFormulas.constitutionMultiplier(
+            todayRHR: 40, rhrBaseline: 80,
+            todayHRV: 100, hrvBaseline: 40
+        )
+        XCTAssertEqual(high, 2.0, accuracy: 0.001)
+        let base = CultivationSpiritFormulas.constitutionMultiplier(
+            todayRHR: nil, rhrBaseline: nil,
+            todayHRV: nil, hrvBaseline: nil
+        )
+        XCTAssertEqual(base, 1.0, accuracy: 0.001)
+    }
+
+    func testOutdoorBlessing() {
+        XCTAssertEqual(CultivationSpiritFormulas.outdoorBlessingMultiplier(hasOutdoorWorkout: true), 2.0)
+        XCTAssertEqual(CultivationSpiritFormulas.outdoorBlessingMultiplier(hasOutdoorWorkout: false), 1.0)
+    }
+}
+
+final class CultivationCurveTests: XCTestCase {
+    func testExpFormulaMatchesSoftenedCurve() {
+        let base = CultivationCurve.base
+        // Base × Major² × (1 + 0.12×Major) × (Minor × 1.2)
+        XCTAssertEqual(
+            CultivationCurve.expRequired(major: 1, minor: 1),
+            base * 1 * 1 * (1 + 0.12) * 1.2,
+            accuracy: 0.001
+        )
+        XCTAssertEqual(
+            CultivationCurve.expRequired(major: 2, minor: 3),
+            base * 4 * (1 + 0.24) * 3.6,
+            accuracy: 0.001
+        )
+    }
+
+    func testMajorMinorClamped() {
+        XCTAssertEqual(CultivationCurve.expRequired(major: 0, minor: 0), CultivationCurve.expRequired(major: 1, minor: 1))
+        XCTAssertEqual(
+            CultivationCurve.expRequired(major: 99, minor: 99),
+            CultivationCurve.expRequired(major: CultivationCurve.maxMajor, minor: CultivationCurve.maxMinor)
+        )
+    }
+
+    func testHigherMajorCostsMore() {
+        XCTAssertGreaterThan(
+            CultivationCurve.expRequired(major: 3, minor: 4),
+            CultivationCurve.expRequired(major: 2, minor: 4)
+        )
+        XCTAssertGreaterThan(
+            CultivationCurve.expRequired(major: 12, minor: 1),
+            CultivationCurve.expRequired(major: 9, minor: 1)
+        )
+    }
+
+    func testSoftenedCurveIsEasierThanOldCubicAtMidGame() {
+        // 旧立方 Base=100 时 major5/minor4 = 60000；新曲线应明显更低。
+        let midPeak = CultivationCurve.expRequired(major: 5, minor: 4)
+        XCTAssertLessThan(midPeak, 25_000)
+        XCTAssertGreaterThan(midPeak, 5_000)
+    }
+
+    func testMaxMajorIsTwelve() {
+        XCTAssertEqual(CultivationCurve.maxMajor, 12)
+        XCTAssertEqual(MajorRealm.allCases.count, 12)
+        XCTAssertNotNil(TribulationChallenge.whenBreakingFrom(major: 11))
+        XCTAssertNil(TribulationChallenge.whenBreakingFrom(major: 12))
+    }
+}
+
+final class CultivationTribulationRulesTests: XCTestCase {
+    func testFailureRemovesTenPercent() {
+        XCTAssertEqual(CultivationTribulationRules.experienceAfterFailure(100), 90, accuracy: 0.001)
+        XCTAssertEqual(CultivationTribulationRules.experienceAfterFailure(0), 0, accuracy: 0.001)
+    }
+
+    func testLockoutIsThreeDays() {
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let until = CultivationTribulationRules.lockoutUntil(from: start)!
+        let days = Calendar.current.dateComponents([.day], from: start, to: until).day
+        XCTAssertEqual(days, 3)
+    }
+
+    func testTimeoutAfterFourteenDays() {
+        let start = Date(timeIntervalSince1970: 1_700_000_000)
+        let day13 = start.addingTimeInterval(13 * 86_400)
+        let day15 = start.addingTimeInterval(15 * 86_400)
+        XCTAssertFalse(CultivationTribulationRules.isTimedOut(startedAt: start, now: day13, fulfilled: false))
+        XCTAssertTrue(CultivationTribulationRules.isTimedOut(startedAt: start, now: day15, fulfilled: false))
+        XCTAssertFalse(CultivationTribulationRules.isTimedOut(startedAt: start, now: day15, fulfilled: true))
+    }
+
+    func testTimeoutAndFailureConstants() {
+        XCTAssertEqual(CultivationTribulationRules.timeoutDays, 14)
+        XCTAssertEqual(CultivationTribulationRules.lockoutDays, 3)
+        XCTAssertEqual(CultivationTribulationRules.failureExperienceFactor, 0.9, accuracy: 0.001)
+    }
+}
+
+final class CultivationRetentionRulesTests: XCTestCase {
+    func testBreakCultivationIsSofterThanBefore() {
+        XCTAssertEqual(CultivationRetentionRules.breakCultivationWarningDays, 4)
+        XCTAssertEqual(CultivationRetentionRules.breakCultivationDemotionDays, 5)
+        XCTAssertGreaterThan(
+            CultivationRetentionRules.breakCultivationDemotionDays,
+            CultivationRetentionRules.breakCultivationWarningDays
+        )
+    }
+
+    func testStreakMilestonesAreOrdered() {
+        let days = CultivationRetentionRules.streakMilestones.map(\.days)
+        XCTAssertEqual(days, [3, 7, 14, 30])
+    }
+
+    func testAwaitingDailyBaseIsHalf() {
+        XCTAssertEqual(CultivationRetentionRules.dailyBaseWhileAwaitingFactor, 0.5, accuracy: 0.001)
+    }
+}
+
+final class CultivationDayBoundaryTests: XCTestCase {
+    func testDayKeyFormatStable() {
+        let date = Date(timeIntervalSince1970: 1_700_000_000)
+        let key = CultivationPersistence.dayKey(for: date)
+        XCTAssertEqual(key.count, 10)
+        XCTAssertTrue(key.contains("-"))
+    }
+
+    func testDayKeyChangesAcrossCalendarDays() {
+        // 选用正午附近时间戳，降低跨时区落在日界边缘的概率
+        let noon = Date(timeIntervalSince1970: 1_704_110_400) // ~2024-01-01 12:00 UTC-ish
+        let nextNoon = noon.addingTimeInterval(86_400)
+        let k1 = CultivationPersistence.dayKey(for: noon)
+        let k2 = CultivationPersistence.dayKey(for: nextNoon)
+        XCTAssertNotEqual(k1, k2)
+    }
+
+    /// 日界重置由 Store.rollSyncDayIfNeeded 负责，此处锁定日修公式不漂移。
+    func testDailyBaseDoesNotDoubleForSameMajor() {
+        let once = CultivationSpiritFormulas.dailyBaseSpirit(majorLevel: 3, minorLevel: 2)
+        XCTAssertEqual(once, CultivationSpiritFormulas.dailyBaseSpirit(majorLevel: 3, minorLevel: 2), accuracy: 0.001)
+        XCTAssertGreaterThan(once, 300)
+    }
+}

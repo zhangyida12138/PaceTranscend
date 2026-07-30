@@ -1,6 +1,5 @@
 import Combine
 import Foundation
-import SwiftUI
 
 // MARK: - 纯前端持久化（App Group 容器内 JSON，无服务端）
 
@@ -23,6 +22,14 @@ public final class CultivationLocalStore: ObservableObject {
     @Published public private(set) var hasMeridianBlock: Bool = false
     @Published public private(set) var spiritGainPenalty: Double = 1
     @Published public private(set) var tribulationStartedAt: Date?
+    /// 断修警告：连续多日无环，再断一日将降境。
+    @Published public private(set) var breakCultivationWarning: Bool = false
+    /// 正向连修天数（连续有环闭合）。
+    @Published public private(set) var consecutiveRingDays: Int = 0
+    /// 待劫期间积蓄的灵力（破境后带入 / 进度里程碑奖励）。
+    @Published public private(set) var tribulationCarrySpirit: Double = 0
+    /// 最近一次留存向提示（连修奖励等）。
+    @Published public private(set) var lastRetentionMessage: String?
 
     private let encoder: JSONEncoder = {
         let e = JSONEncoder()
@@ -56,6 +63,12 @@ public final class CultivationLocalStore: ObservableObject {
         var meridianPenaltyAppliedToday: Bool
         var demotionAppliedForStreakKey: String?
         var dailyBaseGrantedToday: Bool
+        var tribulationCarrySpirit: Double
+        var consecutiveRingDays: Int
+        var lastStreakRewardTier: Int
+        var positiveRingDayKey: String?
+        var lastTribulationMilestoneTier: Int
+        var breakCultivationWarning: Bool
 
         init(
             major: Int,
@@ -80,7 +93,13 @@ public final class CultivationLocalStore: ObservableObject {
             hrvBaseline: Double? = nil,
             meridianPenaltyAppliedToday: Bool = false,
             demotionAppliedForStreakKey: String? = nil,
-            dailyBaseGrantedToday: Bool = false
+            dailyBaseGrantedToday: Bool = false,
+            tribulationCarrySpirit: Double = 0,
+            consecutiveRingDays: Int = 0,
+            lastStreakRewardTier: Int = 0,
+            positiveRingDayKey: String? = nil,
+            lastTribulationMilestoneTier: Int = 0,
+            breakCultivationWarning: Bool = false
         ) {
             self.major = major
             self.minor = minor
@@ -105,6 +124,12 @@ public final class CultivationLocalStore: ObservableObject {
             self.meridianPenaltyAppliedToday = meridianPenaltyAppliedToday
             self.demotionAppliedForStreakKey = demotionAppliedForStreakKey
             self.dailyBaseGrantedToday = dailyBaseGrantedToday
+            self.tribulationCarrySpirit = tribulationCarrySpirit
+            self.consecutiveRingDays = consecutiveRingDays
+            self.lastStreakRewardTier = lastStreakRewardTier
+            self.positiveRingDayKey = positiveRingDayKey
+            self.lastTribulationMilestoneTier = lastTribulationMilestoneTier
+            self.breakCultivationWarning = breakCultivationWarning
         }
 
         init(from decoder: Decoder) throws {
@@ -132,6 +157,12 @@ public final class CultivationLocalStore: ObservableObject {
             meridianPenaltyAppliedToday = try c.decodeIfPresent(Bool.self, forKey: .meridianPenaltyAppliedToday) ?? false
             demotionAppliedForStreakKey = try c.decodeIfPresent(String.self, forKey: .demotionAppliedForStreakKey)
             dailyBaseGrantedToday = try c.decodeIfPresent(Bool.self, forKey: .dailyBaseGrantedToday) ?? false
+            tribulationCarrySpirit = try c.decodeIfPresent(Double.self, forKey: .tribulationCarrySpirit) ?? 0
+            consecutiveRingDays = try c.decodeIfPresent(Int.self, forKey: .consecutiveRingDays) ?? 0
+            lastStreakRewardTier = try c.decodeIfPresent(Int.self, forKey: .lastStreakRewardTier) ?? 0
+            positiveRingDayKey = try c.decodeIfPresent(String.self, forKey: .positiveRingDayKey)
+            lastTribulationMilestoneTier = try c.decodeIfPresent(Int.self, forKey: .lastTribulationMilestoneTier) ?? 0
+            breakCultivationWarning = try c.decodeIfPresent(Bool.self, forKey: .breakCultivationWarning) ?? false
         }
     }
 
@@ -148,6 +179,9 @@ public final class CultivationLocalStore: ObservableObject {
     private var ringStreakDayKey: String?
     private var hrvBaseline: Double?
     private var demotionAppliedForStreakKey: String?
+    private var lastStreakRewardTier: Int = 0
+    private var positiveRingDayKey: String?
+    private var lastTribulationMilestoneTier: Int = 0
 
     /// 供雷劫判定读取 HRV 加成。
     public var currentHRVBaseline: Double? { hrvBaseline }
@@ -197,8 +231,14 @@ public final class CultivationLocalStore: ObservableObject {
     }
 
     /// 增加修为（未满圆满时自动晋升小境界；圆满则封顶并等待渡劫）。
+    /// 待劫期间改为写入积蓄，破境后带入下一境。
     public func gainSpirit(_ amount: Double) {
-        guard amount > 0, !awaitingTribulation else { return }
+        guard amount > 0 else { return }
+        if awaitingTribulation {
+            tribulationCarrySpirit += amount
+            save()
+            return
+        }
         var exp = experience + amount
 
         while minor < 4 {
@@ -216,8 +256,8 @@ public final class CultivationLocalStore: ObservableObject {
         let cap = CultivationCurve.expRequired(major: major, minor: 4)
         if exp >= cap {
             experience = cap
-            // 大乘飞升已是终点，不再开劫
-            if major < 9 {
+            // 证道成仙已是终点，不再开劫
+            if major < CultivationCurve.maxMajor {
                 markAwaitingTribulation()
             } else {
                 awaitingTribulation = false
@@ -230,7 +270,7 @@ public final class CultivationLocalStore: ObservableObject {
     }
 
     public func markAwaitingTribulation() {
-        guard major < 9, minor >= 4 else {
+        guard major < CultivationCurve.maxMajor, minor >= 4 else {
             awaitingTribulation = false
             tribulationStartedAt = nil
             return
@@ -242,15 +282,22 @@ public final class CultivationLocalStore: ObservableObject {
     }
 
     public func resolveTribulationSuccess() {
-        guard awaitingTribulation, minor == 4, major < 9 else {
+        guard awaitingTribulation, minor == 4, major < CultivationCurve.maxMajor else {
             awaitingTribulation = false
             tribulationStartedAt = nil
             save()
             return
         }
+        let carry = tribulationCarrySpirit
         major += 1
         minor = 1
-        experience = 0
+        let nextNeed = CultivationCurve.expRequired(major: major, minor: 1)
+        experience = min(
+            carry,
+            nextNeed * CultivationRetentionRules.tribulationCarryIntoNextFraction
+        )
+        tribulationCarrySpirit = 0
+        lastTribulationMilestoneTier = 0
         awaitingTribulation = false
         tribulationStartedAt = nil
         save()
@@ -258,11 +305,30 @@ public final class CultivationLocalStore: ObservableObject {
 
     public func resolveTribulationFailure() {
         guard awaitingTribulation else { return }
-        experience = max(0, experience * 0.8)
+        experience = CultivationTribulationRules.experienceAfterFailure(experience)
+        // 失败保留一半待劫积蓄，降低「白干感」
+        tribulationCarrySpirit *= 0.5
+        lastTribulationMilestoneTier = 0
         awaitingTribulation = false
         tribulationStartedAt = nil
-        tribulationLockoutUntil = Calendar.current.date(byAdding: .day, value: 7, to: Date())
+        tribulationLockoutUntil = CultivationTribulationRules.lockoutUntil()
         save()
+    }
+
+    /// 渡劫进度里程碑：达到 50% / 75% 时向积蓄发放垫脚石奖励（每段只发一次）。
+    public func applyTribulationProgressMilestone(progress: Double) {
+        guard awaitingTribulation else { return }
+        let cap = CultivationCurve.expRequired(major: major, minor: 4)
+        var granted = false
+        for (index, milestone) in CultivationRetentionRules.tribulationProgressMilestones.enumerated() {
+            let tier = index + 1
+            guard progress + 0.001 >= milestone.progress, lastTribulationMilestoneTier < tier else { continue }
+            lastTribulationMilestoneTier = tier
+            tribulationCarrySpirit += cap * milestone.carryFraction
+            lastRetentionMessage = "雷劫进度 \(Int(milestone.progress * 100))%，积蓄 +\(Int(cap * milestone.carryFraction))"
+            granted = true
+        }
+        if granted { save() }
     }
 
     /// 测试：直接增加修为（渡劫等待中则先清等待以便加经验）。
@@ -276,10 +342,10 @@ public final class CultivationLocalStore: ObservableObject {
     }
 
     /// 测试：拉满当前大境至圆满待劫，并准备跳过（由 UI 触发成功动画）。
-    /// 大乘飞升无下一劫，仅拉满修为。
+    /// 证道成仙无下一劫，仅拉满修为。
     public func debugPrepareSkipTribulation() {
         tribulationLockoutUntil = nil
-        if major >= 9 {
+        if major >= CultivationCurve.maxMajor {
             minor = 4
             experience = CultivationCurve.expRequired(major: major, minor: 4)
             awaitingTribulation = false
@@ -348,13 +414,16 @@ public final class CultivationLocalStore: ObservableObject {
         return totalGain
     }
 
-    /// 每日固定修为：100 × 大境界，再乘体质倍率（最多 ×2）。
+    /// 每日固定修为：随境界缩放；待劫期间仍发 50% 入积蓄。
     @discardableResult
     private func grantDailyBaseSpiritIfNeeded() -> Double {
-        guard !dailyBaseGrantedToday, !awaitingTribulation else { return 0 }
-        let base = CultivationSpiritFormulas.dailyBaseSpirit(majorLevel: major)
+        guard !dailyBaseGrantedToday else { return 0 }
+        let base = CultivationSpiritFormulas.dailyBaseSpirit(majorLevel: major, minorLevel: minor)
+        let awaitingFactor = awaitingTribulation
+            ? CultivationRetentionRules.dailyBaseWhileAwaitingFactor
+            : 1.0
         let gained = creditAndGainSpirit(
-            raw: base,
+            raw: base * awaitingFactor,
             multiplier: constitutionMultiplier * spiritGainPenalty
         )
         dailyBaseGrantedToday = true
@@ -420,6 +489,14 @@ public final class CultivationLocalStore: ObservableObject {
         meridianPenaltyAppliedToday = false
         demotionAppliedForStreakKey = nil
         dailyBaseGrantedToday = false
+        tribulationCarrySpirit = 0
+        consecutiveRingDays = 0
+        lastStreakRewardTier = 0
+        positiveRingDayKey = nil
+        lastTribulationMilestoneTier = 0
+        breakCultivationWarning = false
+        lastRetentionMessage = nil
+        CultivationOnboardingFlags.resetForDebug()
         save()
     }
 
@@ -448,7 +525,7 @@ public final class CultivationLocalStore: ObservableObject {
     private func applyDebuffsIfNeeded(metrics: CultivationDayMetrics) {
         applySleepPenaltiesIfNeeded(metrics: metrics)
         applySedentaryIfNeeded(metrics: metrics)
-        applyBreakCultivationIfNeeded(metrics: metrics)
+        applyStreaksIfNeeded(metrics: metrics)
     }
 
     private func applySleepPenaltiesIfNeeded(metrics: CultivationDayMetrics) {
@@ -481,7 +558,7 @@ public final class CultivationLocalStore: ObservableObject {
         save()
     }
 
-    private func applyBreakCultivationIfNeeded(metrics: CultivationDayMetrics) {
+    private func applyStreaksIfNeeded(metrics: CultivationDayMetrics) {
         let todayKey = CultivationPersistence.dayKey()
         if ringStreakDayKey != todayKey {
             ringStreakDayKey = todayKey
@@ -489,14 +566,28 @@ public final class CultivationLocalStore: ObservableObject {
                 consecutiveNoRingDays = 0
             } else {
                 consecutiveNoRingDays += 1
+                if !metrics.anyRingClosedToday {
+                    consecutiveRingDays = 0
+                    lastStreakRewardTier = 0
+                }
             }
         }
-        // 今日已闭合任一环则打断断修链
+
         if metrics.anyRingClosedToday {
             consecutiveNoRingDays = 0
+            breakCultivationWarning = false
+            if positiveRingDayKey != todayKey {
+                positiveRingDayKey = todayKey
+                consecutiveRingDays += 1
+                grantPositiveStreakRewardIfNeeded()
+            }
         }
 
-        guard consecutiveNoRingDays >= 3 else { return }
+        if consecutiveNoRingDays >= CultivationRetentionRules.breakCultivationWarningDays {
+            breakCultivationWarning = true
+        }
+
+        guard consecutiveNoRingDays >= CultivationRetentionRules.breakCultivationDemotionDays else { return }
         guard demotionAppliedForStreakKey != todayKey else { return }
         demotionAppliedForStreakKey = todayKey
         // 大境界内从圆满掉到后期（或小境界回退一档）
@@ -510,7 +601,21 @@ public final class CultivationLocalStore: ObservableObject {
             experience = min(experience, CultivationCurve.expRequired(major: major, minor: minor) * 0.5)
         }
         consecutiveNoRingDays = 0
+        breakCultivationWarning = false
+        lastRetentionMessage = "断修多日，境界回落"
         save()
+    }
+
+    private func grantPositiveStreakRewardIfNeeded() {
+        let need = CultivationCurve.expRequired(major: major, minor: minor)
+        for milestone in CultivationRetentionRules.streakMilestones {
+            guard consecutiveRingDays >= milestone.days, lastStreakRewardTier < milestone.days else { continue }
+            lastStreakRewardTier = milestone.days
+            let reward = need * milestone.progressFraction
+            gainSpirit(reward)
+            lastRetentionMessage = "连修 \(milestone.days) 日，修为 +\(Int(reward))"
+            save()
+        }
     }
 
     @discardableResult
@@ -548,8 +653,8 @@ public final class CultivationLocalStore: ObservableObject {
     private func load() {
         guard let data = CultivationPersistence.loadStateData() else { return }
         guard let snap = try? decoder.decode(Snapshot.self, from: data) else { return }
-        major = max(1, min(9, snap.major))
-        minor = max(1, min(4, snap.minor))
+        major = max(1, min(CultivationCurve.maxMajor, snap.major))
+        minor = max(1, min(CultivationCurve.maxMinor, snap.minor))
         experience = max(0, snap.experience)
         awaitingTribulation = snap.awaitingTribulation
         syncDayKey = snap.syncDayKey
@@ -571,11 +676,17 @@ public final class CultivationLocalStore: ObservableObject {
         meridianPenaltyAppliedToday = snap.meridianPenaltyAppliedToday
         demotionAppliedForStreakKey = snap.demotionAppliedForStreakKey
         dailyBaseGrantedToday = snap.dailyBaseGrantedToday
+        tribulationCarrySpirit = max(0, snap.tribulationCarrySpirit)
+        consecutiveRingDays = max(0, snap.consecutiveRingDays)
+        lastStreakRewardTier = max(0, snap.lastStreakRewardTier)
+        positiveRingDayKey = snap.positiveRingDayKey
+        lastTribulationMilestoneTier = max(0, snap.lastTribulationMilestoneTier)
+        breakCultivationWarning = snap.breakCultivationWarning
         mentalMultiplier = CultivationSpiritFormulas.sleepMultiplier(hours: nil)
 
         rollSyncDayIfNeeded()
 
-        if major >= 9 {
+        if major >= CultivationCurve.maxMajor {
             awaitingTribulation = false
             tribulationStartedAt = nil
             if minor >= 4 {
@@ -618,7 +729,13 @@ public final class CultivationLocalStore: ObservableObject {
             hrvBaseline: hrvBaseline,
             meridianPenaltyAppliedToday: meridianPenaltyAppliedToday,
             demotionAppliedForStreakKey: demotionAppliedForStreakKey,
-            dailyBaseGrantedToday: dailyBaseGrantedToday
+            dailyBaseGrantedToday: dailyBaseGrantedToday,
+            tribulationCarrySpirit: tribulationCarrySpirit,
+            consecutiveRingDays: consecutiveRingDays,
+            lastStreakRewardTier: lastStreakRewardTier,
+            positiveRingDayKey: positiveRingDayKey,
+            lastTribulationMilestoneTier: lastTribulationMilestoneTier,
+            breakCultivationWarning: breakCultivationWarning
         )
         do {
             let data = try encoder.encode(snap)

@@ -120,21 +120,97 @@ public struct CultivationSecondaryButtonStyle: ButtonStyle {
     }
 }
 
+/// 十二境壳纹三档：入门薄边、中段完整角饰、高段雾色更显。
+public enum CultivationShellTier: Sendable {
+    case early   // 1–4
+    case middle  // 5–8
+    case late    // 9–12
+
+    public static func forMajor(_ major: MajorRealm) -> CultivationShellTier {
+        switch major.rawValue {
+        case 1...4: return .early
+        case 5...8: return .middle
+        default: return .late
+        }
+    }
+
+    public var goldStrokeOpacity: Double {
+        switch self {
+        case .early: 0.32
+        case .middle: 0.48
+        case .late: 0.62
+        }
+    }
+
+    public var mistOverlayOpacity: Double {
+        switch self {
+        case .early: 0.06
+        case .middle: 0.12
+        case .late: 0.18
+        }
+    }
+
+    public var cornerMarkSize: CGFloat {
+        switch self {
+        case .early: 4
+        case .middle: 6
+        case .late: 7
+        }
+    }
+
+    public var showsCornerMarks: Bool {
+        self != .early
+    }
+}
+
+private struct CultivationShellCornerMarks: View {
+    var size: CGFloat
+
+    var body: some View {
+        GeometryReader { _ in
+            ZStack {
+                corner.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                corner.rotationEffect(.degrees(90)).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                corner.rotationEffect(.degrees(180)).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                corner.rotationEffect(.degrees(270)).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            }
+            .padding(6)
+        }
+        .allowsHitTesting(false)
+    }
+
+    private var corner: some View {
+        Path { p in
+            p.move(to: CGPoint(x: 0, y: size))
+            p.addLine(to: .zero)
+            p.addLine(to: CGPoint(x: size, y: 0))
+        }
+        .stroke(CultivationChrome.goldSoft, lineWidth: 1)
+        .frame(width: size, height: size)
+    }
+}
+
 public extension View {
-    /// 玉简主壳：墨青底 + 哑金边。
-    func cultivationContentShell(mist: Color = .clear) -> some View {
-        padding(16)
+    /// 玉简主壳：墨青底 + 哑金边；可按大境界加深壳纹。
+    func cultivationContentShell(mist: Color = .clear, major: MajorRealm = .qiIntroduction) -> some View {
+        let tier = CultivationShellTier.forMajor(major)
+        return padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
                 RoundedRectangle(cornerRadius: CultivationChrome.contentCorner, style: .continuous)
                     .fill(CultivationChrome.jadeFill)
                     .overlay {
                         RoundedRectangle(cornerRadius: CultivationChrome.contentCorner, style: .continuous)
-                            .fill(mist.opacity(0.10))
+                            .fill(mist.opacity(tier.mistOverlayOpacity))
                     }
                     .overlay {
                         RoundedRectangle(cornerRadius: CultivationChrome.contentCorner, style: .continuous)
-                            .strokeBorder(CultivationChrome.gold.opacity(0.45), lineWidth: 1)
+                            .strokeBorder(CultivationChrome.gold.opacity(tier.goldStrokeOpacity), lineWidth: 1)
+                    }
+                    .overlay {
+                        if tier.showsCornerMarks {
+                            CultivationShellCornerMarks(size: tier.cornerMarkSize)
+                        }
                     }
             }
             .environment(\.colorScheme, .dark)

@@ -1,4 +1,7 @@
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
 /// 洞府首页：英雄印玺区（与 ContentView / Watch 共用叙事）。
 public struct CultivationHomeHeroView: View {
@@ -8,6 +11,9 @@ public struct CultivationHomeHeroView: View {
     let showMist: Bool
     var omenTitle: String? = nil
     var statusTags: [CultivationStatusTag] = []
+    var showDebuffReasons: Bool = false
+    var entrance: CultivationEntranceController? = nil
+    var reduceMotion: Bool = false
 
     public init(
         major: MajorRealm,
@@ -15,7 +21,10 @@ public struct CultivationHomeHeroView: View {
         sealSize: CGFloat,
         showMist: Bool,
         omenTitle: String? = nil,
-        statusTags: [CultivationStatusTag] = []
+        statusTags: [CultivationStatusTag] = [],
+        showDebuffReasons: Bool = false,
+        entrance: CultivationEntranceController? = nil,
+        reduceMotion: Bool = false
     ) {
         self.major = major
         self.minor = minor
@@ -23,6 +32,9 @@ public struct CultivationHomeHeroView: View {
         self.showMist = showMist
         self.omenTitle = omenTitle
         self.statusTags = statusTags
+        self.showDebuffReasons = showDebuffReasons
+        self.entrance = entrance
+        self.reduceMotion = reduceMotion
     }
 
     public var body: some View {
@@ -30,6 +42,7 @@ public struct CultivationHomeHeroView: View {
             RealmSealIconView(major: major, minor: minor, size: sealSize, showMistParticles: showMist)
                 .frame(maxWidth: .infinity)
                 .accessibilityLabel("\(major.title)，\(minor.title)")
+                .modifier(OptionalEntranceSeal(entrance: entrance, reduceMotion: reduceMotion))
 
             VStack(spacing: 4) {
                 Text(major.title)
@@ -49,23 +62,64 @@ public struct CultivationHomeHeroView: View {
             }
             .cultivationHeroCaptionChrome()
             .accessibilityElement(children: .combine)
+            .modifier(OptionalEntranceTitle(entrance: entrance, reduceMotion: reduceMotion))
 
             if !statusTags.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(statusTags, id: \.rawValue) { tag in
-                            Label(tag.rawValue, systemImage: tag.systemImage)
-                                .font(.caption.weight(.medium))
-                                .foregroundStyle(CultivationChrome.solidLabel.opacity(0.9))
-                                .padding(.horizontal, 10)
-                                .padding(.vertical, 5)
-                                .background(CultivationChrome.jadeBottom.opacity(0.85), in: Capsule())
-                                .overlay(Capsule().strokeBorder(CultivationChrome.gold.opacity(0.4), lineWidth: 1))
+                            statusChip(tag)
                         }
                     }
                     .frame(maxWidth: .infinity)
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func statusChip(_ tag: CultivationStatusTag) -> some View {
+        let chip = Label(tag.rawValue, systemImage: tag.systemImage)
+            .font(.caption.weight(.medium))
+            .foregroundStyle(CultivationChrome.solidLabel.opacity(0.9))
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(CultivationChrome.jadeBottom.opacity(0.85), in: Capsule())
+            .overlay(Capsule().strokeBorder(CultivationChrome.gold.opacity(0.4), lineWidth: 1))
+
+        if showDebuffReasons, let reason = CultivationUserFacingMessage.debuffReason(for: tag) {
+            chip.accessibilityHint(reason)
+                .help(reason)
+        } else {
+            chip
+        }
+    }
+}
+
+private struct OptionalEntranceSeal: ViewModifier {
+    var entrance: CultivationEntranceController?
+    var reduceMotion: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let entrance {
+            content.cultivationEntranceSeal(entrance, reduceMotion: reduceMotion)
+        } else {
+            content
+        }
+    }
+}
+
+private struct OptionalEntranceTitle: ViewModifier {
+    var entrance: CultivationEntranceController?
+    var reduceMotion: Bool
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if let entrance {
+            content.cultivationEntranceTitle(entrance, reduceMotion: reduceMotion)
+        } else {
+            content
         }
     }
 }
@@ -106,7 +160,7 @@ public struct CultivationSpiritProgressCard: View {
                     .foregroundStyle(Color(red: 0.55, green: 0.90, blue: 0.72))
             }
             HStack {
-                Label("日修 \(Int(CultivationSpiritFormulas.dailyBaseSpirit(majorLevel: store.major)))", systemImage: "leaf")
+                Label("日修 \(Int(CultivationSpiritFormulas.dailyBaseSpirit(majorLevel: store.major, minorLevel: store.minor)))", systemImage: "leaf")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -115,8 +169,23 @@ public struct CultivationSpiritProgressCard: View {
                     .foregroundStyle(Color(red: 0.92, green: 0.55, blue: 0.55))
             }
             if store.awaitingTribulation {
-                Text("圆满待劫：需渡雷劫方可突破下一境。")
+                Text("圆满待劫：需渡雷劫方可突破。日修半额入积蓄，破境后可带入。")
                     .font(.caption)
+                    .foregroundStyle(.secondary)
+                if store.tribulationCarrySpirit > 0 {
+                    Text("待劫积蓄 \(Int(store.tribulationCarrySpirit))")
+                        .font(.caption2)
+                        .foregroundStyle(accent)
+                }
+            }
+            if store.consecutiveRingDays >= 3 {
+                Text("连修 \(store.consecutiveRingDays) 日")
+                    .font(.caption2)
+                    .foregroundStyle(Color(red: 0.55, green: 0.90, blue: 0.72))
+            }
+            if let msg = store.lastRetentionMessage {
+                Text(msg)
+                    .font(.caption2)
                     .foregroundStyle(.secondary)
             }
         }
@@ -130,17 +199,20 @@ public struct CultivationQiPulseCard: View {
     @ObservedObject var sync: CultivationSyncCoordinator
     var accent: Color
     var showDebugTools: Bool = false
+    var locationOmen: String? = nil
 
     public init(
         store: CultivationLocalStore,
         sync: CultivationSyncCoordinator,
         accent: Color,
-        showDebugTools: Bool = false
+        showDebugTools: Bool = false,
+        locationOmen: String? = nil
     ) {
         self.store = store
         self.sync = sync
         self.accent = accent
         self.showDebugTools = showDebugTools
+        self.locationOmen = locationOmen
     }
 
     public var body: some View {
@@ -158,6 +230,57 @@ public struct CultivationQiPulseCard: View {
             if sync.isSyncing {
                 ProgressView("感应天地灵气…")
             } else if !sync.healthAuthorized {
+                healthDeniedBlock
+            } else if let m = sync.todayMetrics {
+                Text(String(format: "摄气 %.0f · 步履 %.0f · 运功 %.0f 息", m.activeKcal, m.steps, m.exerciseMinutes))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if let sleep = m.lastNightSleepHours {
+                    Text(String(format: "昨夜入定 %.1f 时辰", sleep))
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
+            }
+
+            if let locationOmen {
+                Text(locationOmen)
+                    .font(.caption2)
+                    .foregroundStyle(CultivationChrome.gold.opacity(0.85))
+            }
+
+            if showDebugTools {
+                debugTools
+            }
+        }
+        .cultivationInsetCard()
+    }
+
+    private var healthDeniedBlock: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if sync.didPromptHealthAuth {
+                Text(CultivationUserFacingMessage.healthDeniedGuidance)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                #if os(iOS)
+                Button {
+                    openHealthSettings()
+                } label: {
+                    Label("前往健康设置", systemImage: "heart.text.square")
+                }
+                .buttonStyle(CultivationSecondaryButtonStyle(accent: accent))
+                #endif
+                Button {
+                    Task { await sync.requestHealthAccess() }
+                } label: {
+                    Label {
+                        Text("沟通灵脉")
+                    } icon: {
+                        Image(systemName: "dot.radiowaves.left.and.right")
+                            .foregroundStyle(CultivationChrome.gold)
+                    }
+                }
+                .buttonStyle(CultivationSecondaryButtonStyle(accent: accent))
+            } else {
                 Button {
                     Task { await sync.requestHealthAccess() }
                 } label: {
@@ -173,23 +296,21 @@ public struct CultivationQiPulseCard: View {
                 Text("读取步数、活动与睡眠，转化为灵力与体质倍率。数据仅存本机。")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
-            } else if let m = sync.todayMetrics {
-                Text(String(format: "摄气 %.0f · 步履 %.0f · 运功 %.0f 息", m.activeKcal, m.steps, m.exerciseMinutes))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                if let sleep = m.lastNightSleepHours {
-                    Text(String(format: "昨夜入定 %.1f 时辰", sleep))
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                }
-            }
-
-            if showDebugTools {
-                debugTools
             }
         }
-        .cultivationInsetCard()
     }
+
+    #if os(iOS)
+    private func openHealthSettings() {
+        if let healthURL = URL(string: "x-apple-health://") {
+            UIApplication.shared.open(healthURL) { opened in
+                if !opened, let settings = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(settings)
+                }
+            }
+        }
+    }
+    #endif
 
     private var debugTools: some View {
         VStack(spacing: 8) {
@@ -209,6 +330,11 @@ public struct CultivationQiPulseCard: View {
                 .buttonStyle(CultivationSecondaryButtonStyle(accent: accent))
             }
             .font(.caption)
+            Button("重置入门引导") {
+                CultivationOnboardingFlags.resetForDebug()
+            }
+            .font(.caption2)
+            .foregroundStyle(.tertiary)
         }
         .padding(.top, 4)
     }

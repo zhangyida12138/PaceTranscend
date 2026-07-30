@@ -3,7 +3,7 @@
 > 对照 [DESIGN.md](DESIGN.md)、[../process.md](../process.md) 与当前代码整理。  
 > 更新原则：功能合并进主线后，把本文件对应项改为 ✅，并在 `process.md` 变更记录留一行。
 
-**快照日期**：2026-07-30
+**快照日期**：2026-07-30（入门成仪迭代落地后）
 
 ---
 
@@ -13,9 +13,9 @@
 |------|----------------|------|
 | 核心玩法（境界 / 灵力 / 渡劫 / 闭关） | ~90% | 可玩闭环已通 |
 | 健康数据映射 | ~85% | VO2 / 完整 GPS 洞天未做 |
-| UI / 修仙气质 | ~75% | 玉简壳已上；微仪式 / 多语言未做 |
-| 工程架构 | ~70% | Shared 已分层；尚无 SPM / 单测 |
-| 上架与合规 | ~30% | 需人工 Signing + ASC |
+| UI / 修仙气质 | ~90% | 入门引导 / 微仪式 / Watch 印诀 / 壳纹已上 |
+| 工程架构 | ~80% | 公式单测 Target 已加；尚无 SPM / CI |
+| 上架与合规 | ~55% | PrivacyInfo / 关于页已补；需人工 Signing + ASC |
 
 ---
 
@@ -44,8 +44,8 @@
 | P4 | WatchConnectivity 双端实时同步 | ❌ | 现靠 App Group 文件；双端同开时可能短暂不一致 |
 | P5 | iCloud / 云同步 | ❌ | 有意不做；DESIGN 亦标注本机 JSON |
 | P6 | 完整多语言（EN 等） | ⏳ | 中文为主；`SWIFT_EMIT_LOC_STRINGS` 已开 |
-| P7 | 应用内隐私政策 / 关于页 | ❌ | 上架建议补静态页或外链 |
-| P8 | 首次引导 Onboarding | ⏳ | 仅有首次健康授权；无价值说明页 |
+| P7 | 应用内隐私政策 / 关于页 | ✅ | 侧殿「关于步履飞升」；Watch 极简关于 |
+| P8 | 首次引导 Onboarding | ✅ | iPhone 三屏 / Watch 单页；App Group 标记 |
 
 ---
 
@@ -53,11 +53,11 @@
 
 | ID | 项 | 状态 | 说明 |
 |----|----|------|------|
-| E1 | 单元测试 | ❌ | 无 Test target；公式 / 日界 / 渡劫缺回归 |
-| E2 | 本地 SPM 分模块 | ⏳ | Shared 已目录分层，仍靠 Compile Sources 勾选 |
-| E3 | PrivacyInfo 营养标签细化 | ⏳ | 现仅 `NSPrivacyTracking=false`；定位 / 网络（Open-Meteo）建议补全 |
-| E4 | Health / Location 拒绝后的降级引导 | 🔶 | 有文案；设置深链与「仅随机天气」说明可再打磨 |
-| E5 | Coordinator / Store 协议化 | ⏳ | 全局单例，Preview / 单测不便 |
+| E1 | 单元测试 | ✅ | `PaceTranscendTests`：公式 / 曲线 / 渡劫规则 / 日界 |
+| E2 | 本地 SPM 分模块 | ⏳ | 分层已文档化（ARCHITECTURE）；仍靠 Compile Sources 勾选 |
+| E3 | PrivacyInfo 营养标签细化 | ✅ | 健康 / 定位 / UserDefaults；无追踪 |
+| E4 | Health / Location 拒绝后的降级引导 | ✅ | 健康设置深链；定位「异象随缘」；通知侧殿提示 |
+| E5 | Coordinator / Store 协议化 | 🔶 | Sync↔Adventure 已解耦（Wiring）；单例协议化未做 |
 | E6 | CI（xcodebuild） | ❌ | 无 GitHub Actions |
 
 ---
@@ -66,12 +66,12 @@
 
 | ID | 项 | 状态 | 说明 |
 |----|----|------|------|
-| U1 | 入场微仪式（印玺先显、玉简托入） | ❌ | UI 复评 P2 |
-| U2 | 九境壳纹差异 | ❌ | 现共用玉简 token |
-| U3 | Watch「印诀」极简布局 | 🔶 | 已瘦身，奇遇等仍可再砍 |
-| U4 | 天气异象切换交叉淡入 | ❌ | 现直接换 kind |
-| U5 | 调试入口完全隔离 | 🔶 | `#if DEBUG` 已包住；Release 需再确认无残留 |
-| U6 | 侧殿默认折叠策略 A/B | ⏳ | 待劫 / 奇遇时自动展开 |
+| U1 | 入场微仪式（印玺先显、玉简托入） | ✅ | 30 分钟节流 + reduceMotion |
+| U2 | 九境壳纹差异 | ✅ | 入门 / 中段 / 高段三档描边与角饰 |
+| U3 | Watch「印诀」极简布局 | ✅ | 主 CTA 分态；待劫置顶；无奇遇面板 |
+| U4 | 天气异象切换交叉淡入 | ✅ | 500ms crossfade；减弱动态瞬时 |
+| U5 | 调试入口完全隔离 | 🔶 | `#if DEBUG`；Watch 长按印玺展开 |
+| U6 | 侧殿默认折叠策略 | ✅ | 待劫 / 奇遇展开；session 尊重手动折叠 |
 
 ---
 
@@ -81,19 +81,20 @@
 - HealthKit 灵力增量、睡眠/RHR 心境、体质倍率、HRV 渡劫加成  
 - 深度睡眠「感悟」随机跳小境界  
 - 熬夜 / 久坐 / 断修；状态标签；双色进度  
-- 八重雷劫 + 冷却 / 超时  
+- 八重雷劫 + 冷却 / 超时（超时文案区分）  
 - 闭关 `HKLiveWorkoutBuilder`；表盘 Widget  
 - 本周奇遇 + 周六通知；iOS `BGAppRefresh`  
 - App Icon；MIT LICENSE  
-- 天气异象背景 + 定位可选；玉简 UI / 洞府首页；Shared 分层（Core/UI/Health/Weather/Features）
+- 天气异象背景 + 定位可选；玉简 UI / 洞府首页；Shared 分层  
+- **入门成仪**：Onboarding、入场仪式、Watch 印诀、关于/隐私、权限降级、壳纹、天气淡入、侧殿策略、公式单测、PrivacyInfo  
 
 ---
 
 ## 建议优先级
 
 1. **本周**：H1–H5 真机与签名 → H6–H7 上架材料  
-2. **上架前**：E3 PrivacyInfo、P7 隐私/关于、H8 远程推送  
-3. **下一迭代**：E1 单测、P8 Onboarding、U1 微仪式  
-4. **可选增强**：P1 VO2、P4 WatchConnectivity、E2 SPM  
+2. **上架前**：Mac 上 `xcodebuild test -scheme PaceTranscend -destination 'platform=iOS Simulator,name=iPhone 16'` 跑通单测  
+3. **下一迭代**：见 PRD v1.2 预告（VO2 / 法相 / WatchConnectivity 等）  
+4. **可选增强**：E2 SPM、E6 CI  
 
 详细进度表仍维护在 [../process.md](../process.md)；本文专责「还缺什么」。

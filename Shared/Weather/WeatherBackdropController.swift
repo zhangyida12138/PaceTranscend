@@ -10,6 +10,9 @@ public final class WeatherBackdropController: NSObject, ObservableObject {
 
     @Published public private(set) var kind: WeatherBackdropKind = .clear
     @Published public private(set) var usingLiveWeather = false
+    /// 定位拒绝或受限时为 true；UI 展示「未通天地气机，异象随缘」。
+    @Published public private(set) var locationAccessDenied = false
+    @Published public private(set) var omenCaption: String? = nil
 
     private let locationManager = CLLocationManager()
     private var locationContinuation: CheckedContinuation<CLLocation?, Never>?
@@ -33,17 +36,27 @@ public final class WeatherBackdropController: NSObject, ObservableObject {
         case .notDetermined:
             let granted = await requestAuthorization()
             if granted {
+                locationAccessDenied = false
+                omenCaption = nil
                 await fetchLiveWeather()
             } else {
-                applyRandomFallback()
+                applyDeniedFallback()
             }
         case .authorizedAlways, .authorizedWhenInUse:
+            locationAccessDenied = false
+            omenCaption = nil
             await fetchLiveWeather()
         case .denied, .restricted:
-            applyRandomFallback()
+            applyDeniedFallback()
         @unknown default:
-            applyRandomFallback()
+            applyDeniedFallback()
         }
+    }
+
+    private func applyDeniedFallback() {
+        locationAccessDenied = true
+        omenCaption = CultivationCopy.locationDeniedOmen
+        applyRandomFallback()
     }
 
     private func requestAuthorization() async -> Bool {
@@ -64,7 +77,7 @@ public final class WeatherBackdropController: NSObject, ObservableObject {
                 latitude: location.coordinate.latitude,
                 longitude: location.coordinate.longitude
             )
-            withAnimation(.easeInOut(duration: 0.8)) {
+            withAnimation(.easeInOut(duration: 0.5)) {
                 kind = fetched
                 usingLiveWeather = true
             }
@@ -75,7 +88,7 @@ public final class WeatherBackdropController: NSObject, ObservableObject {
 
     private func applyRandomFallback() {
         let next = Self.loadOrCreateRandomKind()
-        withAnimation(.easeInOut(duration: 0.8)) {
+        withAnimation(.easeInOut(duration: 0.5)) {
             kind = next
             usingLiveWeather = false
         }

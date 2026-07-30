@@ -1,10 +1,7 @@
 import SwiftUI
-
-/// 雷劫结果：成功 / 失败；视觉随突破前的大境界（劫阶）变化。
-public enum TribulationOutcome: Sendable {
-    case success
-    case failure
-}
+#if os(watchOS)
+import WatchKit
+#endif
 
 public struct TribulationOutcomeOverlay: View {
     let outcome: TribulationOutcome
@@ -18,6 +15,10 @@ public struct TribulationOutcomeOverlay: View {
     @State private var bloom: CGFloat = 0
     @State private var titleOpacity: Double = 0
     @State private var shake: CGFloat = 0
+    @State private var sealMajor: MajorRealm = .qiIntroduction
+
+    private var fromRealm: MajorRealm { MajorRealm.clampedMajor(breakingFromMajor) }
+    private var toRealm: MajorRealm { MajorRealm.clampedMajor(breakingFromMajor + 1) }
 
     private var style: TribulationVisualStyle {
         TribulationVisualStyle.style(forBreakingFrom: breakingFromMajor, outcome: outcome)
@@ -45,7 +46,10 @@ public struct TribulationOutcomeOverlay: View {
         }
         .compositingGroup()
         .transition(.opacity.combined(with: .scale(0.98)))
-        .onAppear { runSequence() }
+        .onAppear {
+            sealMajor = fromRealm
+            runSequence()
+        }
         .offset(x: shake)
     }
 
@@ -122,10 +126,14 @@ public struct TribulationOutcomeOverlay: View {
 
     private var titleLabel: some View {
         VStack(spacing: 10) {
+            if outcome == .success {
+                RealmSealIconView(major: sealMajor, minor: .early, size: 56, showMistParticles: false)
+                    .padding(.bottom, 4)
+            }
             Text(style.challengeName)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(style.accent.opacity(0.9))
-            Text(outcome == .success ? style.successTitle : style.failureTitle)
+            Text(primaryTitle)
                 .font(.system(.title, design: .rounded))
                 .fontWeight(.semibold)
                 .foregroundStyle(
@@ -136,14 +144,38 @@ public struct TribulationOutcomeOverlay: View {
                     )
                 )
                 .shadow(color: style.accent.opacity(0.4), radius: 12)
-            Text(outcome == .success ? style.successSubtitle : style.failureSubtitle)
+                .multilineTextAlignment(.center)
+            Text(subtitleText)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 24)
         }
         .opacity(titleOpacity)
-        .padding(.top, 120)
+        .padding(.top, 80)
+    }
+
+    private var primaryTitle: String {
+        switch outcome {
+        case .success:
+            return "破境成功"
+        case .failure:
+            return style.failureTitle
+        case .timeoutFailure:
+            return "雷劫未应"
+        }
+    }
+
+    private var subtitleText: String {
+        switch outcome {
+        case .success:
+            return "\(fromRealm.title) → \(toRealm.title)\n\(style.successSubtitle)"
+        case .failure:
+            let pct = Int((1 - CultivationTribulationRules.failureExperienceFactor) * 100)
+            return "修为回退 \(pct)%，须历 \(CultivationTribulationRules.lockoutDays) 日冷却后再渡。心魔未散，来日可期。"
+        case .timeoutFailure:
+            return "雷劫未应，元气散逸。修为回退 \(Int((1 - CultivationTribulationRules.failureExperienceFactor) * 100))%，\(CultivationTribulationRules.lockoutDays) 日后方可再感应。"
+        }
     }
 
     private func runSequence() {
@@ -168,7 +200,15 @@ public struct TribulationOutcomeOverlay: View {
                 stage = 2
                 bloom = 1
             }
-            if outcome == .failure {
+            if outcome == .success {
+                withAnimation(.easeOut(duration: 0.45)) {
+                    sealMajor = toRealm
+                }
+                #if os(watchOS)
+                WKInterfaceDevice.current().play(.success)
+                #endif
+            }
+            if outcome.isFailure {
                 withAnimation(.easeInOut(duration: 0.12).repeatCount(style.shakeCount, autoreverses: true)) {
                     shake = style.shakeAmount
                 }
@@ -184,7 +224,7 @@ public struct TribulationOutcomeOverlay: View {
             }
         }
 
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
             withAnimation(.easeInOut(duration: 0.35)) {
                 isPresented = false
             }
@@ -246,75 +286,39 @@ private struct TribulationVisualStyle {
         let realm = MajorRealm.clampedMajor(major)
 
         switch major {
-        case 1: // 筑基劫 — 青绿柔雷
-            return base(
-                name: name, realm: realm, outcome: outcome,
-                bolts: 2, width: 2.4, jagged: 0.6,
-                boltColors: [realm.primary, realm.secondary],
-                bloom: 0.95, blur: 16, boltDur: 0.5, shake: (3, 4),
-                rings: false, orbitN: 0, orbitSpd: 0
-            )
-        case 2: // 培元劫 — 木气升腾感
-            return base(
-                name: name, realm: realm, outcome: outcome,
-                bolts: 3, width: 2.6, jagged: 0.8,
-                boltColors: [realm.primary, realm.secondary, Color.white.opacity(0.8)],
-                bloom: 1.0, blur: 18, boltDur: 0.45, shake: (4, 5),
-                rings: true, orbitN: 1, orbitSpd: 12
-            )
-        case 3: // 通窍劫 — 金芒疾闪
-            return base(
-                name: name, realm: realm, outcome: outcome,
-                bolts: 4, width: 3.0, jagged: 1.0,
-                boltColors: [realm.primary, realm.secondary, Color.white],
-                bloom: 1.15, blur: 14, boltDur: 0.35, shake: (5, 6),
-                rings: true, orbitN: 2, orbitSpd: 28
-            )
-        case 4: // 金丹相关前一劫（灵寂→金丹）— 紫月柔劫
-            return base(
-                name: name, realm: realm, outcome: outcome,
-                bolts: 3, width: 2.8, jagged: 0.7,
-                boltColors: [realm.primary, realm.secondary],
-                bloom: 1.05, blur: 22, boltDur: 0.48, shake: (4, 5),
-                rings: true, orbitN: 2, orbitSpd: 10
-            )
-        case 5: // 金丹劫 — 炽烈丹火
-            return base(
-                name: name, realm: realm, outcome: outcome,
-                bolts: 5, width: 3.2, jagged: 1.2,
-                boltColors: [realm.primary, realm.secondary, Color(red: 1, green: 0.85, blue: 0.4)],
-                bloom: 1.25, blur: 12, boltDur: 0.32, shake: (6, 8),
-                rings: true, orbitN: 3, orbitSpd: 36
-            )
-        case 6: // 元神劫 — 青白神光
-            return base(
-                name: name, realm: realm, outcome: outcome,
-                bolts: 5, width: 2.5, jagged: 1.4,
-                boltColors: [realm.primary, realm.secondary, Color.white],
-                bloom: 1.2, blur: 20, boltDur: 0.38, shake: (5, 7),
-                rings: true, orbitN: 3, orbitSpd: 40
-            )
-        case 7: // 出窍/合体前 — 粉紫双旋
-            return base(
-                name: name, realm: realm, outcome: outcome,
-                bolts: 6, width: 2.8, jagged: 1.5,
-                boltColors: [realm.primary, realm.secondary, Color.white.opacity(0.9)],
-                bloom: 1.3, blur: 16, boltDur: 0.3, shake: (7, 8),
-                rings: true, orbitN: 3, orbitSpd: 44
-            )
-        default: // 8 飞升劫 — 最盛大
-            return base(
-                name: name, realm: realm, outcome: outcome,
-                bolts: 7, width: 3.4, jagged: 1.8,
-                boltColors: [
-                    Color.white,
-                    realm.primary,
-                    realm.secondary,
-                    Color(red: 0.98, green: 0.9, blue: 0.55)
-                ],
-                bloom: 1.45, blur: 10, boltDur: 0.28, shake: (8, 10),
-                rings: true, orbitN: 4, orbitSpd: 52
-            )
+        case 1:
+            return base(name: name, realm: realm, outcome: outcome, bolts: 2, width: 2.4, jagged: 0.6,
+                        boltColors: [realm.primary, realm.secondary], bloom: 0.95, blur: 16, boltDur: 0.5, shake: (3, 4),
+                        rings: false, orbitN: 0, orbitSpd: 0)
+        case 2:
+            return base(name: name, realm: realm, outcome: outcome, bolts: 3, width: 2.6, jagged: 0.8,
+                        boltColors: [realm.primary, realm.secondary, Color.white.opacity(0.8)], bloom: 1.0, blur: 18, boltDur: 0.45, shake: (4, 5),
+                        rings: true, orbitN: 1, orbitSpd: 12)
+        case 3:
+            return base(name: name, realm: realm, outcome: outcome, bolts: 4, width: 3.0, jagged: 1.0,
+                        boltColors: [realm.primary, realm.secondary, Color.white], bloom: 1.15, blur: 14, boltDur: 0.35, shake: (5, 6),
+                        rings: true, orbitN: 2, orbitSpd: 28)
+        case 4:
+            return base(name: name, realm: realm, outcome: outcome, bolts: 3, width: 2.8, jagged: 0.7,
+                        boltColors: [realm.primary, realm.secondary], bloom: 1.05, blur: 22, boltDur: 0.48, shake: (4, 5),
+                        rings: true, orbitN: 2, orbitSpd: 10)
+        case 5:
+            return base(name: name, realm: realm, outcome: outcome, bolts: 5, width: 3.2, jagged: 1.2,
+                        boltColors: [realm.primary, realm.secondary, Color(red: 1, green: 0.85, blue: 0.4)], bloom: 1.25, blur: 12, boltDur: 0.32, shake: (6, 8),
+                        rings: true, orbitN: 3, orbitSpd: 36)
+        case 6:
+            return base(name: name, realm: realm, outcome: outcome, bolts: 5, width: 2.5, jagged: 1.4,
+                        boltColors: [realm.primary, realm.secondary, Color.white], bloom: 1.2, blur: 20, boltDur: 0.38, shake: (5, 7),
+                        rings: true, orbitN: 3, orbitSpd: 40)
+        case 7:
+            return base(name: name, realm: realm, outcome: outcome, bolts: 6, width: 2.8, jagged: 1.5,
+                        boltColors: [realm.primary, realm.secondary, Color.white.opacity(0.9)], bloom: 1.3, blur: 16, boltDur: 0.3, shake: (7, 8),
+                        rings: true, orbitN: 3, orbitSpd: 44)
+        default:
+            return base(name: name, realm: realm, outcome: outcome, bolts: 7, width: 3.4, jagged: 1.8,
+                        boltColors: [Color.white, realm.primary, realm.secondary, Color(red: 0.98, green: 0.9, blue: 0.55)],
+                        bloom: 1.45, blur: 10, boltDur: 0.28, shake: (8, 10),
+                        rings: true, orbitN: 4, orbitSpd: 52)
         }
     }
 
@@ -337,31 +341,11 @@ private struct TribulationVisualStyle {
         let failAccent = Color(red: 0.95, green: 0.3, blue: 0.35)
         let accent = outcome == .success ? realm.primary : failAccent
         let backdrop: [Color] = outcome == .success
-            ? [
-                Color.black.opacity(0.5),
-                realm.primary.opacity(0.35),
-                realm.secondary.opacity(0.25),
-                Color.black.opacity(0.9)
-            ]
-            : [
-                Color.black.opacity(0.7),
-                Color(red: 0.35, green: 0.05, blue: 0.08).opacity(0.85),
-                realm.primary.opacity(0.2),
-                Color.black.opacity(0.92)
-            ]
+            ? [Color.black.opacity(0.5), realm.primary.opacity(0.35), realm.secondary.opacity(0.25), Color.black.opacity(0.9)]
+            : [Color.black.opacity(0.7), Color(red: 0.35, green: 0.05, blue: 0.08).opacity(0.85), realm.primary.opacity(0.2), Color.black.opacity(0.92)]
         let burst: [Color] = outcome == .success
-            ? [
-                Color.white.opacity(0.95),
-                realm.secondary.opacity(0.8),
-                realm.primary.opacity(0.4),
-                Color.clear
-            ]
-            : [
-                failAccent.opacity(0.55),
-                Color(red: 0.35, green: 0.05, blue: 0.12).opacity(0.65),
-                realm.primary.opacity(0.25),
-                Color.clear
-            ]
+            ? [Color.white.opacity(0.95), realm.secondary.opacity(0.8), realm.primary.opacity(0.4), Color.clear]
+            : [failAccent.opacity(0.55), Color(red: 0.35, green: 0.05, blue: 0.12).opacity(0.65), realm.primary.opacity(0.25), Color.clear]
         let titleGrad: [Color] = outcome == .success
             ? [Color.white, realm.secondary, realm.primary]
             : [Color(red: 1.0, green: 0.75, blue: 0.75), Color(red: 0.65, green: 0.45, blue: 0.95)]
@@ -372,10 +356,10 @@ private struct TribulationVisualStyle {
             backdropColors: backdrop,
             burstColors: burst,
             titleGradient: titleGrad,
-            successTitle: "\(name)已渡",
+            successTitle: "破境成功",
             failureTitle: "\(name)未消",
-            successSubtitle: outcomeSubtitle(success: true, major: realm.rawValue),
-            failureSubtitle: outcomeSubtitle(success: false, major: realm.rawValue),
+            successSubtitle: outcomeSubtitle(major: realm.rawValue),
+            failureSubtitle: "修为折损，来日再渡",
             boltCount: bolts,
             boltColors: outcome == .success ? boltColors : [failAccent, Color.purple],
             boltWidth: width,
@@ -392,20 +376,21 @@ private struct TribulationVisualStyle {
         )
     }
 
-    private static func outcomeSubtitle(success: Bool, major: Int) -> String {
-        if success {
-            switch major {
-            case 1: return "根基初立，仙途可期"
-            case 2: return "元气渐充，经脉通畅"
-            case 3: return "窍开神朗，灵视初成"
-            case 4: return "心湖如镜，妄念不生"
-            case 5: return "金丹既成，道基稳固"
-            case 6: return "元神初显，神识外放"
-            case 7: return "形神相合，再进一步"
-            default: return "天门将启，飞升在望"
-            }
+    private static func outcomeSubtitle(major: Int) -> String {
+        switch major {
+        case 1: return "根基初立，仙途可期"
+        case 2: return "元气渐充，经脉通畅"
+        case 3: return "窍开神朗，灵视初成"
+        case 4: return "心湖如镜，妄念不生"
+        case 5: return "金丹既成，道基稳固"
+        case 6: return "元神初显，神识外放"
+        case 7: return "形神相合，再进一步"
+        case 8: return "天门将启，飞升在望"
+        case 9: return "大乘已成，虚空可炼"
+        case 10: return "炼虚合道，洞真可期"
+        case 11: return "洞真通玄，证道在即"
+        default: return "证道成仙，大道无极"
         }
-        return "修为折损，七日后再渡"
     }
 }
 
@@ -414,31 +399,3 @@ private struct LightningBolt {
     let color: Color
     let width: CGFloat
 }
-
-#if DEBUG
-private struct TribulationPreviewHost: View {
-    @State private var showSuccess = false
-    @State private var major = 1
-
-    var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-            VStack(spacing: 12) {
-                Stepper("劫阶 major \(major)", value: $major, in: 1...8)
-                Button("预览成功雷劫") { showSuccess = true }
-            }
-            if showSuccess {
-                TribulationOutcomeOverlay(
-                    outcome: .success,
-                    breakingFromMajor: major,
-                    isPresented: $showSuccess
-                )
-            }
-        }
-    }
-}
-
-#Preview("Tribulation") {
-    TribulationPreviewHost()
-}
-#endif

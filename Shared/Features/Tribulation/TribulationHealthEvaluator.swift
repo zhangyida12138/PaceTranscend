@@ -3,8 +3,7 @@ import HealthKit
 
 /// 依据 HealthKit 自动判定雷劫是否圆满（难度随 `TribulationChallenge.tier` 递增）。
 public enum TribulationHealthEvaluator {
-    public static let tribulationTimeoutDays = 14
-    private static let secondsPerDay: TimeInterval = 86_400
+    public static let tribulationTimeoutDays = CultivationTribulationRules.timeoutDays
 
     public static func evaluate(
         breakingFromMajor major: Int,
@@ -45,8 +44,7 @@ public enum TribulationHealthEvaluator {
     }
 
     private static func isTimedOut(startedAt: Date?, fulfilled: Bool) -> Bool {
-        guard let started = startedAt, !fulfilled else { return false }
-        return Date().timeIntervalSince(started) > Double(tribulationTimeoutDays) * secondsPerDay
+        CultivationTribulationRules.isTimedOut(startedAt: startedAt, fulfilled: fulfilled)
     }
 
     private static func evaluate(

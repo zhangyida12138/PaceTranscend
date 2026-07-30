@@ -15,6 +15,7 @@
 | 资源 | 路径 |
 |------|------|
 | **未完成 / 待办总表** | [docs/STATUS.md](docs/STATUS.md) |
+| **下一迭代需求（v1.1 入门成仪）** | [docs/PRD-v1.1.md](docs/PRD-v1.1.md) |
 | 完整产品设计 | [docs/DESIGN.md](docs/DESIGN.md) |
 | 工程进度与变更记录 | [process.md](process.md) |
 | Agent 实现指引 | [.cursor/skills/pacetranscend/SKILL.md](.cursor/skills/pacetranscend/SKILL.md) |

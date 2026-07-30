@@ -7,6 +7,7 @@ struct PaceTranscendApp: App {
     @ObservedObject private var sync = CultivationSyncCoordinator.shared
 
     init() {
+        CultivationAppWiring.installDefaultFeatureBridges()
         CultivationBackgroundRefresh.registerIfNeeded()
     }
 

@@ -59,9 +59,21 @@ public enum CultivationSpiritFormulas: Sendable {
         hasOutdoorWorkout ? 2.0 : 1.0
     }
 
-    /// 每日固定修为基数：100 × 大境界等级。
-    public static func dailyBaseSpirit(majorLevel: Int) -> Double {
-        100.0 * Double(max(1, min(9, majorLevel)))
+    /// 每日固定修为：`100 × major + 当前小境需求 × 1%`（每天仅结算一次）。
+    public static func dailyBaseSpirit(majorLevel: Int, minorLevel: Int = 1) -> Double {
+        let m = max(1, min(CultivationCurve.maxMajor, majorLevel))
+        let n = max(1, min(CultivationCurve.maxMinor, minorLevel))
+        let need = CultivationCurve.expRequired(major: m, minor: n)
+        return 100.0 * Double(m) + need * 0.01
+    }
+
+    /// 本周奇遇奖励：随境界缩放，下限 80。
+    public static func adventureRewardSpirit(majorLevel: Int, minorLevel: Int) -> Double {
+        let need = CultivationCurve.expRequired(major: majorLevel, minor: minorLevel)
+        return max(
+            CultivationRetentionRules.adventureRewardFloor,
+            need * CultivationRetentionRules.adventureRewardNeedFraction
+        )
     }
 
     /// 体质倍率 1.0…2.0：静息心率、HRV 越好，加成越高（最多再翻一倍）。
@@ -99,6 +111,8 @@ public enum CultivationStatusTag: String, Sendable, CaseIterable {
     case blessedRealm = "洞天福地"
     case clearMind = "神清气爽"
     case strongBody = "体质充盈"
+    case continuousCultivation = "连修精进"
+    case breakWarning = "断修将至"
 
     public var systemImage: String {
         switch self {
@@ -108,6 +122,8 @@ public enum CultivationStatusTag: String, Sendable, CaseIterable {
         case .blessedRealm: "leaf.fill"
         case .clearMind: "moon.stars.fill"
         case .strongBody: "heart.fill"
+        case .continuousCultivation: "calendar.badge.checkmark"
+        case .breakWarning: "exclamationmark.triangle.fill"
         }
     }
 }

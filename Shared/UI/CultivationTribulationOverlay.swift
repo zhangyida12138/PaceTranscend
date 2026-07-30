@@ -24,7 +24,7 @@ public struct CultivationTribulationOverlayModifier: ViewModifier {
                             switch outcome {
                             case .success:
                                 store.resolveTribulationSuccess()
-                            case .failure:
+                            case .failure, .timeoutFailure:
                                 store.resolveTribulationFailure()
                             }
                             sync.clearPendingTribulationOutcome()

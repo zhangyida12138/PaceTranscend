@@ -4,26 +4,67 @@ struct WatchContentView: View {
     @EnvironmentObject private var store: CultivationLocalStore
     @EnvironmentObject private var sync: CultivationSyncCoordinator
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var tribulationVisible = false
     @State private var tribulationKind: TribulationOutcome = .success
     @State private var showRetreat = false
+    @State private var showAbout = false
+    @State private var hasCompletedOnboarding = CultivationOnboardingFlags.hasCompletedOnboarding
+    @State private var metricsExpanded = false
+    #if DEBUG
+    @State private var debugExpanded = false
+    #endif
+    @StateObject private var entrance = CultivationEntranceController()
     @ObservedObject private var weather = WeatherBackdropController.shared
 
     private var accent: Color { store.majorRealm.primary }
 
     var body: some View {
+        Group {
+            if !hasCompletedOnboarding {
+                CultivationOnboardingView(
+                    onConnectVein: {
+                        await sync.requestHealthAccess()
+                        hasCompletedOnboarding = true
+                    },
+                    onSkip: {
+                        hasCompletedOnboarding = true
+                    }
+                )
+            } else {
+                inkHome
+            }
+        }
+        .onChange(of: hasCompletedOnboarding) { _, done in
+            if done { Task { await bootstrap() } }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: CultivationOnboardingFlags.didResetNotification)) { _ in
+            hasCompletedOnboarding = false
+        }
+    }
+
+    private var inkHome: some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 10) {
+                    // 印玺 + 境界名
                     CultivationHomeHeroView(
                         major: store.majorRealm,
                         minor: store.minorStage,
                         sealSize: 56,
                         showMist: true,
-                        omenTitle: weather.kind.omenTitle
+                        omenTitle: weather.omenCaption ?? weather.kind.omenTitle,
+                        entrance: entrance,
+                        reduceMotion: reduceMotion
                     )
+                    #if DEBUG
+                    .onLongPressGesture {
+                        debugExpanded.toggle()
+                    }
+                    #endif
 
+                    // 双色进度 + 简短分数
                     VStack(spacing: 8) {
                         DualToneProgressView(
                             progress: store.progressUnit,
@@ -34,33 +75,7 @@ struct WatchContentView: View {
                             .font(.caption2.monospacedDigit())
                             .foregroundStyle(.secondary)
 
-                        if sync.isSyncing {
-                            ProgressView()
-                        } else if !sync.healthAuthorized {
-                            Button {
-                                Task { await sync.requestHealthAccess() }
-                            } label: {
-                                Text("沟通灵脉")
-                            }
-                            .buttonStyle(CultivationSecondaryButtonStyle(accent: accent))
-                        } else if let m = sync.todayMetrics {
-                            Text(String(format: "摄气%.0f·步%.0f", m.activeKcal, m.steps))
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
-                        }
-
-                        Button {
-                            showRetreat = true
-                        } label: {
-                            Label {
-                                Text("闭关修炼")
-                            } icon: {
-                                Image(systemName: "wind")
-                                    .foregroundStyle(CultivationChrome.gold)
-                            }
-                        }
-                        .buttonStyle(CultivationPrimaryButtonStyle(accent: accent, compact: true))
-
+                        // 条件块：待劫（高于闭关）
                         if store.awaitingTribulation, let challenge = store.currentTribulationChallenge {
                             TribulationProgressView(
                                 challenge: challenge,
@@ -72,54 +87,117 @@ struct WatchContentView: View {
                             )
                         }
 
-                        #if DEBUG
-                        HStack(spacing: 6) {
-                            Button("+经验") { store.debugAddExperience(200) }.font(.caption2)
-                            Button("跳劫") {
-                                store.debugPrepareSkipTribulation()
-                                if store.majorRealm != .ascension {
-                                    sync.pendingTribulationOutcome = .success
+                        // 未授权：主 CTA = 沟通灵脉
+                        if !sync.healthAuthorized {
+                            Button {
+                                Task { await sync.requestHealthAccess() }
+                            } label: {
+                                Text("沟通灵脉")
+                            }
+                            .buttonStyle(CultivationPrimaryButtonStyle(accent: accent, compact: true))
+                            Text("闭关需先沟通灵脉")
+                                .font(.caption2)
+                                .foregroundStyle(.tertiary)
+                        } else {
+                            // 已授权：主 CTA = 闭关
+                            Button {
+                                showRetreat = true
+                            } label: {
+                                Label {
+                                    Text("闭关修炼")
+                                } icon: {
+                                    Image(systemName: "wind")
+                                        .foregroundStyle(CultivationChrome.gold)
                                 }
                             }
-                            .font(.caption2)
+                            .buttonStyle(CultivationPrimaryButtonStyle(accent: accent, compact: true))
+                        }
+
+                        // 次要一行：摄气·步（可折叠）
+                        if sync.isSyncing {
+                            ProgressView()
+                        } else if let m = sync.todayMetrics {
+                            Button {
+                                metricsExpanded.toggle()
+                            } label: {
+                                Text(String(format: "摄气%.0f·步%.0f", m.activeKcal, m.steps))
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .buttonStyle(.plain)
+                            if metricsExpanded {
+                                Text("今日详情请在 iPhone 洞府查看")
+                                    .font(.caption2)
+                                    .foregroundStyle(.tertiary)
+                            }
+                        }
+
+                        #if DEBUG
+                        if debugExpanded {
+                            HStack(spacing: 6) {
+                                Button("+经验") { store.debugAddExperience(200) }.font(.caption2)
+                                Button("跳劫") {
+                                    store.debugPrepareSkipTribulation()
+                                    if store.majorRealm != .ascension {
+                                        sync.pendingTribulationOutcome = .success
+                                    }
+                                }
+                                .font(.caption2)
+                                Button("重置引导") {
+                                    CultivationOnboardingFlags.resetForDebug()
+                                    hasCompletedOnboarding = false
+                                }
+                                .font(.caption2)
+                            }
                         }
                         #endif
                     }
-                    .cultivationContentShell(mist: accent)
+                    .cultivationContentShell(mist: accent, major: store.majorRealm)
+                    .cultivationEntranceContent(entrance)
                 }
                 .padding(.horizontal, 4)
                 .padding(.vertical, 6)
             }
             .scrollContentBackground(.hidden)
             .background {
-                CultivationWeatherBackdrop(kind: weather.kind, accent: accent)
+                CultivationWeatherCrossfadeBackdrop(kind: weather.kind, accent: accent)
             }
+            .allowsHitTesting(entrance.allowsInteraction)
             .navigationTitle("步履飞升")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("关于") { showAbout = true }
+                        .font(.caption2)
+                }
+            }
             .navigationDestination(isPresented: $showRetreat) {
                 RetreatSessionView()
             }
+            .navigationDestination(isPresented: $showAbout) {
+                CultivationAboutCompactView()
+            }
         }
-        .task {
-            #if DEBUG
-            if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" { return }
-            #endif
-            sync.refreshAuthorizationState()
-            let ok = await AdventureNotificationScheduler.requestAuthorization()
-            if ok { await AdventureNotificationScheduler.scheduleWeeklyInvite() }
-            await sync.requestHealthAccessOnFirstLaunchIfNeeded()
-            await weather.refresh()
-        }
+        .task { await bootstrap() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active {
+            switch phase {
+            case .active:
                 #if DEBUG
                 if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" { return }
                 #endif
-                store.reloadFromDisk()
+                guard hasCompletedOnboarding else { return }
+                entrance.playIfNeeded(reduceMotion: reduceMotion)
                 Task {
-                    sync.refreshAuthorizationState()
-                    if sync.healthAuthorized { await sync.syncTodayFromHealthKit() }
-                    await weather.refresh()
+                    await CultivationHomeBootstrap.runBecomeActive(
+                        store: store,
+                        sync: sync,
+                        weather: weather,
+                        options: .watch
+                    )
                 }
+            case .background, .inactive:
+                entrance.noteBackground()
+            @unknown default:
+                break
             }
         }
         .cultivationTribulationOverlay(
@@ -127,6 +205,20 @@ struct WatchContentView: View {
             store: store,
             isPresented: $tribulationVisible,
             outcome: $tribulationKind
+        )
+    }
+
+    @MainActor
+    private func bootstrap() async {
+        #if DEBUG
+        if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" { return }
+        #endif
+        guard hasCompletedOnboarding else { return }
+        entrance.playIfNeeded(reduceMotion: reduceMotion)
+        _ = await CultivationHomeBootstrap.runActive(
+            sync: sync,
+            weather: weather,
+            options: .watch
         )
     }
 }

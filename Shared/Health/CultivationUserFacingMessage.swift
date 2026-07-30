@@ -56,4 +56,26 @@ public enum CultivationUserFacingMessage {
     public static func tribulationFailure(_ error: Error) -> String {
         "感应雷劫失败：\(from(error))"
     }
+
+    /// 健康权限拒绝后的降级说明。
+    public static let healthDeniedGuidance = CultivationCopy.healthDeniedGuidance
+
+    /// 定位拒绝后的天气异象说明（转发 Core，避免 Weather 依赖 Health）。
+    public static let locationDeniedOmen = CultivationCopy.locationDeniedOmen
+
+    /// 通知未开时的奇遇提示。
+    public static let notificationSoftHint = CultivationCopy.notificationSoftHint
+
+    public static func debuffReason(for tag: CultivationStatusTag) -> String? {
+        switch tag {
+        case .innerDemon: return "熬夜或短睡扰心，灵力获取减半"
+        case .meridianBlock: return "久坐淤堵，灵力略有损耗"
+        case .blessedRealm: return "户外历练，洞天福地加持"
+        case .clearMind: return "昨夜入定得宜，心境倍增"
+        case .strongBody: return "体质充盈，日修更丰"
+        case .refining: return "正在洗髓炼体"
+        case .continuousCultivation: return "连续闭合圆环，修为精进"
+        case .breakWarning: return "多日未动圆环，再断一日或将掉境"
+        }
+    }
 }

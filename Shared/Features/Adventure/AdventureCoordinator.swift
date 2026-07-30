@@ -100,13 +100,18 @@ public final class AdventureCoordinator: ObservableObject {
 
     public func claimRewardIfNeeded() {
         guard var quest = currentQuest, quest.isComplete, !quest.rewardClaimed else { return }
-        CultivationLocalStore.shared.gainSpirit(80)
+        let store = CultivationLocalStore.shared
+        let reward = CultivationSpiritFormulas.adventureRewardSpirit(
+            majorLevel: store.major,
+            minorLevel: store.minor
+        )
+        store.gainSpirit(reward)
         quest.rewardClaimed = true
         currentQuest = quest
         var p = load() ?? Persisted(weekKey: quest.weekKey, goalRaw: quest.goal.rawValue, rewardClaimed: true, inviteDismissedWeek: nil)
         p.rewardClaimed = true
         save(p)
-        lastMessage = "奇遇圆满，灵力 +80"
+        lastMessage = "奇遇圆满，灵力 +\(Int(reward))"
     }
 
     private static func evaluate(goal: AdventureQuest.Goal, metrics: CultivationDayMetrics) -> (Double, Bool) {

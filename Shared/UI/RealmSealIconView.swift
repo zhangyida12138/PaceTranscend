@@ -12,7 +12,16 @@ public struct RealmSealIconView: View {
         ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
     }
 
-    private var aura: Double { minor.auraStrength }
+    private var aura: Double {
+        let boost: Double
+        switch major.rawValue {
+        case 10...12: boost = 1.22
+        case 7...9: boost = 1.18
+        case 4...6: boost = 1.06
+        default: boost = 1.0
+        }
+        return min(1.25, minor.auraStrength * boost)
+    }
 
     public init(major: MajorRealm, minor: MinorRealmStage, size: CGFloat = 72, showMistParticles: Bool = true) {
         self.major = major
@@ -343,6 +352,51 @@ private struct SealMotion {
                 symbolRotation: t * 6,
                 symbolBob: CGFloat(-2.5 + sin(t * 1.0) * 2.0),
                 glow: 0.75 + 0.25 * wave,
+                shakeX: 0, shakeY: 0, flash: 0,
+                secondRing: true,
+                particleStyle: .ascend
+            )
+        case .voidRefinement:
+            // 炼虚：气流缠绕、略快旋
+            let wave = 0.5 + 0.5 * sin(t * 1.5)
+            return SealMotion(
+                ringRotation: t * 32,
+                auraScale: 1.02 + CGFloat(0.06 * wave * a),
+                coreScale: 1.0 + CGFloat(0.03 * wave),
+                symbolScale: 1.0 + CGFloat(0.045 * wave),
+                symbolRotation: t * -10,
+                symbolBob: CGFloat(sin(t * 1.8) * 2.2),
+                glow: 0.65 + 0.3 * wave,
+                shakeX: 0, shakeY: 0, flash: 0,
+                secondRing: true,
+                particleStyle: .spark
+            )
+        case .trueCave:
+            // 洞真：沉稳脉动
+            let wave = 0.5 + 0.5 * sin(t * 0.9)
+            return SealMotion(
+                ringRotation: t * 10,
+                auraScale: 1.03 + CGFloat(0.05 * wave * a),
+                coreScale: 1.0 + CGFloat(0.02 * wave),
+                symbolScale: 1.0 + CGFloat(0.03 * wave),
+                symbolRotation: sin(t * 0.7) * 6,
+                symbolBob: 0,
+                glow: 0.7 + 0.25 * wave,
+                shakeX: 0, shakeY: 0, flash: 0,
+                secondRing: true,
+                particleStyle: .dualOrbit
+            )
+        case .immortalDao:
+            // 证道：金辉升腾
+            let wave = 0.5 + 0.5 * sin(t * 1.1)
+            return SealMotion(
+                ringRotation: t * 12,
+                auraScale: 1.06 + CGFloat(0.08 * wave * a),
+                coreScale: 1.0 + CGFloat(0.03 * wave),
+                symbolScale: 1.0 + CGFloat(0.05 * wave),
+                symbolRotation: t * 5,
+                symbolBob: CGFloat(-3.0 + sin(t * 1.0) * 2.2),
+                glow: 0.8 + 0.2 * wave,
                 shakeX: 0, shakeY: 0, flash: 0,
                 secondRing: true,
                 particleStyle: .ascend

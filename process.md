@@ -25,6 +25,7 @@
 | 文档 | 用途 |
 |------|------|
 | [docs/STATUS.md](docs/STATUS.md) | **未完成 / 待办总表** |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | **分层与依赖铁律** |
 | [docs/DESIGN.md](docs/DESIGN.md) | 产品设计单一事实来源 |
 | [README.md](README.md) | 仓库入口与运行说明 |
 | [.cursor/skills/pacetranscend/](.cursor/skills/pacetranscend/) | Agent 实现与公式 |
@@ -50,7 +51,8 @@
 | 玉简 UI / 洞府首页 | ✅ | CultivationChrome + HomeSections |
 | 多语言 | ⏳ | 见 STATUS P6 |
 | Signing / ASC / 真机 | ⏳ | 见 STATUS H1–H8 |
-| 单元测试 / SPM | ⏳ | 见 STATUS E1–E2 |
+| 单元测试 / SPM | 🔶 | 公式单测已加；SPM 见 STATUS E2 |
+| 入门成仪（PRD v1.1） | ✅ | Onboarding / 仪式 / Watch 印诀 / 关于 / PrivacyInfo |
 
 完整缺口表 → [docs/STATUS.md](docs/STATUS.md)。
 
@@ -62,11 +64,27 @@
 - [ ] 确认三 Target **App Groups** 均为 `group.com.pacetranscend.PaceTranscend`  
 - [ ] 真机：健康、通知、**定位（天气）**、闭关、表盘、奇遇  
 - [ ] ASC：隐私问卷（健康 + 定位/网络）、截图、审核说明  
+- [ ] Mac：`xcodebuild test -scheme PaceTranscend -destination 'platform=iOS Simulator,name=iPhone 16'`  
 - [ ] 远程：GitHub HTTPS 改 PAT 或 SSH 后再 `git push`  
 
 ---
 
 ## 变更记录
+
+### 2026-07-30 — 架构整理（可维护性）
+
+- 新增 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)：Core / UI / Health / Weather / Features / Composition 依赖铁律。  
+- 领域迁入 Core：`CultivationRealm`、`CultivationDayMetrics`、`TribulationChallenge`；色板留 UI 扩展。  
+- `TribulationOutcome` 迁出 Overlay；Sync→Adventure 改 `onMetricsApplied` + `CultivationAppWiring`。  
+- 双端启动收口 `CultivationHomeBootstrap`；Weather 文案改 `CultivationCopy`。  
+
+### 2026-07-30 — 入门成仪（PRD v1.1）
+
+- E-A Onboarding（iPhone 三屏 / Watch 单页）+ App Group 完成标记  
+- E-B 入场微仪式（30 分钟节流 / reduceMotion）+ 渡劫 Overlay 成败/超时文案与印玺切换  
+- E-C Watch「印诀」三态布局（未授权 / 日常 / 待劫）；奇遇不占主屏  
+- E-D 关于 / 隐私页；E-E 权限拒绝降级；E-F 九境壳纹三档；E-G 天气交叉淡入；E-H 侧殿智能展开  
+- E-I `PaceTranscendTests` 公式 / 曲线 / 渡劫 / 日界；E-J PrivacyInfo 营养标签补全  
 
 ### 2026-07-30 — 文档整理与架构分层
 

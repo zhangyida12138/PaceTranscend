@@ -42,7 +42,7 @@ public enum CultivationWidgetStateReader {
 
     public static func load() -> CultivationWidgetState {
         guard let snap = readSnapshot() else { return .placeholder }
-        let major = max(1, min(9, snap.major))
+        let major = max(1, min(CultivationCurve.maxMajor, snap.major))
         let minor = max(1, min(4, snap.minor))
         let realm = MajorRealm.clampedMajor(major)
         let stage = MajorRealm.clampedMinor(minor)
