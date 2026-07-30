@@ -491,6 +491,7 @@
 					};
 					E00000000000000000000006 = {
 						CreatedOnToolsVersion = 15.0;
+						LastSwiftMigration = 1500;
 					};
 				};
 			};
@@ -709,12 +710,12 @@
 				EMBEDDED_CONTENT_CONTAINS_SWIFT = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = PaceTranscend;
+				INFOPLIST_KEY_CFBundleDisplayName = "步履飞升";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "???????????????????????????????????????????????????;
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "??????????????????????????App ?????????;
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "??????????????????????????????????????;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "步履飞升读取活动、睡眠与心率，将健康习惯转化为游戏内灵力与境界进度。数据仅在本机处理，不上传服务器。";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "步履飞升在闭关修炼结束时保存体能训练记录，用于健康 App 与游戏进度一致。";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "步履飞升根据当前位置天气生成修仙主界面氛围背景；拒绝后将使用随机天气背景。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -749,12 +750,12 @@
 				EMBEDDED_CONTENT_CONTAINS_SWIFT = YES;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = PaceTranscend;
+				INFOPLIST_KEY_CFBundleDisplayName = "步履飞升";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.healthcare-fitness";
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "???????????????????????????????????????????????????;
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "??????????????????????????App ?????????;
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "??????????????????????????????????????;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "步履飞升读取活动、睡眠与心率，将健康习惯转化为游戏内灵力与境界进度。数据仅在本机处理，不上传服务器。";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "步履飞升在闭关修炼结束时保存体能训练记录，用于健康 App 与游戏进度一致。";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "步履飞升根据当前位置天气生成修仙主界面氛围背景；拒绝后将使用随机天气背景。";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -788,11 +789,11 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "????";
+				INFOPLIST_KEY_CFBundleDisplayName = "步履飞升";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "???????????????????????????????????????????????????;
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "??????????????????????????App ?????????;
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "??????????????????????????????????????;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "步履飞升读取活动、睡眠与心率，将健康习惯转化为游戏内灵力与境界进度。数据仅在本机处理，不上传服务器。";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "步履飞升在闭关修炼结束时保存体能训练记录，用于健康 App 与游戏进度一致。";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "步履飞升根据当前位置天气生成修仙主界面氛围背景；拒绝后将使用随机天气背景。";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.pacetranscend.PaceTranscend;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				MARKETING_VERSION = 1.0;
@@ -818,11 +819,11 @@
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_CFBundleDisplayName = "????";
+				INFOPLIST_KEY_CFBundleDisplayName = "步履飞升";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_NSHealthShareUsageDescription = "???????????????????????????????????????????????????;
-				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "??????????????????????????App ?????????;
-				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "??????????????????????????????????????;
+				INFOPLIST_KEY_NSHealthShareUsageDescription = "步履飞升读取活动、睡眠与心率，将健康习惯转化为游戏内灵力与境界进度。数据仅在本机处理，不上传服务器。";
+				INFOPLIST_KEY_NSHealthUpdateUsageDescription = "步履飞升在闭关修炼结束时保存体能训练记录，用于健康 App 与游戏进度一致。";
+				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "步履飞升根据当前位置天气生成修仙主界面氛围背景；拒绝后将使用随机天气背景。";
 				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.pacetranscend.PaceTranscend;
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				MARKETING_VERSION = 1.0;
@@ -1024,11 +1025,17 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.pacetranscend.PaceTranscendTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -1042,11 +1049,17 @@
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
 				MARKETING_VERSION = 1.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.pacetranscend.PaceTranscendTests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -1087,6 +1100,15 @@
 			buildConfigurations = (
 				E50000000000000000000507 /* Debug */,
 				E50000000000000000000508 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		E40000000000000000000406 /* Build configuration list for PBXNativeTarget "PaceTranscendTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E50000000000000000000509 /* Debug */,
+				E5000000000000000000050A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

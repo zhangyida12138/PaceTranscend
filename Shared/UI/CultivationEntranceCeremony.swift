@@ -103,8 +103,7 @@ public final class CultivationEntranceController: ObservableObject {
             withAnimation(.easeOut(duration: 0.30)) {
                 self.contentReady = true
             }
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.90) {
+            // 内容可见即可点，避免 Watch 上「看得到沟通灵脉却点不了」
             self.allowsInteraction = true
         }
     }

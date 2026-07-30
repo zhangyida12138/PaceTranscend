@@ -11,6 +11,7 @@ public final class CultivationSyncCoordinator: ObservableObject {
     public static let shared = CultivationSyncCoordinator()
 
     @Published public private(set) var isSyncing = false
+    @Published public private(set) var isRequestingHealthAccess = false
     @Published public private(set) var isEvaluatingTribulation = false
     @Published public private(set) var healthAuthorized = false
     @Published public private(set) var lastSyncMessage: String?
@@ -35,27 +36,23 @@ public final class CultivationSyncCoordinator: ObservableObject {
     }
 
     public func refreshAuthorizationState() {
-        guard HealthKitCultivationService.isAvailable,
-              let energy = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned)
-        else {
+        guard HealthKitCultivationService.isAvailable else {
             healthAuthorized = false
             return
         }
-        let energyStatus = healthStore.authorizationStatus(for: energy)
         let workoutStatus = healthStore.authorizationStatus(for: HKObjectType.workoutType())
-
-        // 用户点过「不允许」→ 未授权，但不再自动弹窗（didPrompt 已持久化）
-        if energyStatus == .sharingDenied || workoutStatus == .sharingDenied {
-            healthAuthorized = false
-            return
-        }
-        if energyStatus == .sharingAuthorized || workoutStatus == .sharingAuthorized {
+        // 读类型的 authorizationStatus 几乎总是 notDetermined，不能据此判定拒绝。
+        // 写入 Workout 已授权 → 一定走过弹窗，可读。
+        if workoutStatus == .sharingAuthorized {
             healthAuthorized = true
             markHealthPrompted()
             return
         }
-        // 读权限常为 notDetermined：仅在已走过授权流程且未拒绝写入时，才允许尝试同步
-        // 若曾拒绝过系统弹窗，workout 会是 denied（上面已处理）；此处避免「仅点过询问」就当成已授权
+        // 已弹过授权窗：即使拒绝「写入锻炼」，读取仍可能可用；UI 视为已沟通灵脉并允许尝试同步。
+        if didPromptHealthAuth {
+            healthAuthorized = true
+            return
+        }
         healthAuthorized = false
     }
 
@@ -75,46 +72,59 @@ public final class CultivationSyncCoordinator: ObservableObject {
         await requestHealthAccess(userInitiated: true)
     }
 
-    /// - Parameter userInitiated: 用户点击「连接健康数据」时为 true；系统若不再弹窗则引导去设置/健康。
+    /// - Parameter userInitiated: 用户点击「沟通灵脉」时为 true；系统若不再弹窗则尝试同步并给出引导。
     private func requestHealthAccess(userInitiated: Bool) async {
         guard HealthKitCultivationService.isAvailable else {
             lastSyncMessage = "此设备暂不支持健康数据"
             return
         }
 
+        if isRequestingHealthAccess { return }
+        isRequestingHealthAccess = true
+        defer { isRequestingHealthAccess = false }
+
         let canShowSheet = canPresentHealthAuthorizationSheet()
 
-        // 用户再次点击且系统不会再弹授权窗 → 直接引导去「健康 / 设置」
+        // 系统不再弹窗：仍标记已询问，并尝试读取（拒绝写入 ≠ 拒绝读取）。
         if userInitiated && !canShowSheet {
-            #if os(watchOS)
-            lastSyncMessage = "请在 iPhone「健康 › 头像 › App」中允许本应用"
-            #else
-            lastSyncMessage = "请在「健康 › 右上角头像 › App」中打开本应用的数据权限"
-            #endif
-            openHealthPermissionHelp()
+            markHealthPrompted()
+            healthAuthorized = true
+            await syncTodayFromHealthKit()
+            if lastSyncMessage == nil {
+                #if os(watchOS)
+                lastSyncMessage = "请在 iPhone「健康 › 头像 › App」中允许本应用"
+                #else
+                lastSyncMessage = "请在「健康 › 右上角头像 › App」中打开本应用的数据权限"
+                #endif
+                openHealthPermissionHelp()
+            }
             return
         }
 
         do {
+            #if os(watchOS)
+            lastSyncMessage = "请看手表或 iPhone 上的健康授权弹窗"
+            #else
+            lastSyncMessage = "请在弹窗中允许健康数据"
+            #endif
             try await HealthKitCultivationService.requestAuthorization(healthStore: healthStore)
             markHealthPrompted()
-            refreshAuthorizationState()
-            // 授权弹窗关闭后，写入类状态可判定；读类型仍可能是 notDetermined，允许尝试同步
-            if isHealthShareDenied() {
-                healthAuthorized = false
-                lastSyncMessage = "未开启健康权限，可点按钮前往「健康」中允许"
-                if userInitiated {
-                    openHealthPermissionHelp()
-                }
-            } else {
-                healthAuthorized = true
-                lastSyncMessage = "灵脉已通"
-                await syncTodayFromHealthKit()
-            }
+            // 弹窗结束后：读权限 API 不可靠；只要未抛错即视为已沟通，再以同步结果纠偏。
+            healthAuthorized = true
+            lastSyncMessage = "灵脉已通"
+            await syncTodayFromHealthKit()
         } catch {
-            markHealthPrompted()
             healthAuthorized = false
             lastSyncMessage = CultivationUserFacingMessage.authFailure(error)
+            // 配置/签名错误时不要记「已询问」，否则会误以为授权过且健康列表里永远没有本 App
+            if CultivationUserFacingMessage.isHealthKitConfigurationError(error) {
+                clearHealthPromptFlag()
+                #if os(watchOS)
+                lastSyncMessage = CultivationUserFacingMessage.healthMissingFromHealthAppGuidance
+                #endif
+            } else {
+                markHealthPrompted()
+            }
             if userInitiated {
                 openHealthPermissionHelp()
             }
@@ -126,12 +136,13 @@ public final class CultivationSyncCoordinator: ObservableObject {
         healthStore.authorizationStatus(for: HKObjectType.workoutType()) == .notDetermined
     }
 
+    /// 读权限无法可靠查询；仅当数量类型显式 sharingDenied 时视为拒绝（极少见）。
     private func isHealthShareDenied() -> Bool {
         if let energy = HKObjectType.quantityType(forIdentifier: .activeEnergyBurned),
            healthStore.authorizationStatus(for: energy) == .sharingDenied {
             return true
         }
-        return healthStore.authorizationStatus(for: HKObjectType.workoutType()) == .sharingDenied
+        return false
     }
 
     private func openHealthPermissionHelp() {
@@ -191,8 +202,12 @@ public final class CultivationSyncCoordinator: ObservableObject {
         } catch {
             lastSyncMessage = CultivationUserFacingMessage.syncFailure(error)
             let text = error.localizedDescription.lowercased()
-            if text.contains("authorization") || text.contains("not determined") || text.contains("denied") {
-                // 保持 didPrompt，避免再次自动弹窗
+            let ns = error as NSError
+            let authBlocked = text.contains("denied")
+                || text.contains("not authorized")
+                || (ns.domain == "com.apple.healthkit" && ns.code == 5 && !didPromptHealthAuth)
+            // 已弹过授权后，读类型仍常报 notDetermined，不应把「已沟通」打回未授权（Watch 会像点了没反应）。
+            if authBlocked {
                 healthAuthorized = false
             }
         }
@@ -251,6 +266,11 @@ public final class CultivationSyncCoordinator: ObservableObject {
     private func markHealthPrompted() {
         didPromptHealthAuth = true
         UserDefaults.standard.set(true, forKey: Self.didPromptKey)
+    }
+
+    private func clearHealthPromptFlag() {
+        didPromptHealthAuth = false
+        UserDefaults.standard.set(false, forKey: Self.didPromptKey)
     }
 
     private func rebuildStatusTags(metrics: CultivationDayMetrics) {

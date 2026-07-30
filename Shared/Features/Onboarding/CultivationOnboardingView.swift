@@ -4,6 +4,7 @@ import SwiftUI
 public struct CultivationOnboardingView: View {
     var onConnectVein: () async -> Void
     var onSkip: () -> Void
+    @EnvironmentObject private var sync: CultivationSyncCoordinator
 
     #if os(watchOS)
     public var body: some View {
@@ -46,15 +47,25 @@ public struct CultivationOnboardingView: View {
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
-                Button {
-                    Task {
-                        await onConnectVein()
-                        CultivationOnboardingFlags.markCompleted()
+                if sync.isRequestingHealthAccess {
+                    ProgressView("沟通灵脉…")
+                } else {
+                    Button {
+                        Task {
+                            await onConnectVein()
+                            CultivationOnboardingFlags.markCompleted()
+                        }
+                    } label: {
+                        Text("沟通灵脉")
                     }
-                } label: {
-                    Text("沟通灵脉")
+                    .buttonStyle(CultivationPrimaryButtonStyle(accent: MajorRealm.qiIntroduction.primary, compact: true))
                 }
-                .buttonStyle(CultivationPrimaryButtonStyle(accent: MajorRealm.qiIntroduction.primary, compact: true))
+                if let msg = sync.lastSyncMessage {
+                    Text(msg)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
                 Button("稍后再说") {
                     CultivationOnboardingFlags.markCompleted()
                     onSkip()

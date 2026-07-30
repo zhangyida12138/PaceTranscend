@@ -11,6 +11,9 @@ public enum CultivationUserFacingMessage {
         let domain = nsError?.domain ?? ""
         let code = nsError?.code ?? 0
 
+        if isHealthKitConfigurationError(description: text, nsError: nsError) {
+            return "健康能力未生效：请用 Xcode 选好 Team 重新安装到真机，并确认 Signing 含 HealthKit"
+        }
         if text.contains("authorization not determined")
             || text.contains("not determined")
             || (domain == "com.apple.healthkit" && code == 5)
@@ -20,7 +23,7 @@ public enum CultivationUserFacingMessage {
         if text.contains("authorization") && (text.contains("denied") || text.contains("not authorized"))
             || text.contains("sharingdenied")
         {
-            return "健康权限未开启，请在「设置 › 健康 › 数据访问」中允许本应用"
+            return "健康权限未开启，请在 iPhone「健康 › 头像 › App」中允许「步履飞升」"
         }
         if text.contains("authorization") || text.contains("permission") {
             return "需要健康权限才能同步灵力"
@@ -45,6 +48,25 @@ public enum CultivationUserFacingMessage {
         return "操作未能完成，请稍后重试"
     }
 
+    /// 签名 / Entitlement / Usage Description 缺失等，会导致健康里永远不出现本 App。
+    public static func isHealthKitConfigurationError(_ error: Error) -> Bool {
+        isHealthKitConfigurationError(
+            description: error.localizedDescription.lowercased(),
+            nsError: error as NSError
+        )
+    }
+
+    private static func isHealthKitConfigurationError(description text: String, nsError: NSError?) -> Bool {
+        if text.contains("entitlement") { return true }
+        if text.contains("healthkit") && text.contains("missing") { return true }
+        if text.contains("usage description") || text.contains("info.plist") { return true }
+        if text.contains("com.apple.developer.healthkit") { return true }
+        if let nsError, nsError.domain.lowercased().contains("healthkit"), nsError.code == 4 {
+            return true
+        }
+        return false
+    }
+
     public static func syncFailure(_ error: Error) -> String {
         "同步失败：\(from(error))"
     }
@@ -59,6 +81,10 @@ public enum CultivationUserFacingMessage {
 
     /// 健康权限拒绝后的降级说明。
     public static let healthDeniedGuidance = CultivationCopy.healthDeniedGuidance
+
+    /// Watch：健康列表尚未出现本 App 时的操作指引。
+    public static let healthMissingFromHealthAppGuidance =
+        "健康里还没有本应用，说明授权窗未成功弹出。请：① Xcode 给三个 Target 选同一 Team 后删掉旧 App 重装；② 用 Scheme「PaceTranscend」装到 iPhone（会带上手表）；③ 在 iPhone 洞府点「沟通灵脉」。授权后可在 健康 › 头像 › App 找到「步履飞升」。"
 
     /// 定位拒绝后的天气异象说明（转发 Core，避免 Weather 依赖 Health）。
     public static let locationDeniedOmen = CultivationCopy.locationDeniedOmen

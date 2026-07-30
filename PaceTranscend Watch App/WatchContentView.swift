@@ -89,15 +89,28 @@ struct WatchContentView: View {
 
                         // 未授权：主 CTA = 沟通灵脉
                         if !sync.healthAuthorized {
-                            Button {
-                                Task { await sync.requestHealthAccess() }
-                            } label: {
-                                Text("沟通灵脉")
+                            if sync.isRequestingHealthAccess {
+                                ProgressView("沟通灵脉…")
+                                    .font(.caption2)
+                            } else {
+                                Button {
+                                    Task { await sync.requestHealthAccess() }
+                                } label: {
+                                    Text("沟通灵脉")
+                                }
+                                .buttonStyle(CultivationPrimaryButtonStyle(accent: accent, compact: true))
                             }
-                            .buttonStyle(CultivationPrimaryButtonStyle(accent: accent, compact: true))
-                            Text("闭关需先沟通灵脉")
-                                .font(.caption2)
-                                .foregroundStyle(.tertiary)
+                            if let msg = sync.lastSyncMessage {
+                                Text(msg)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                    .multilineTextAlignment(.center)
+                            } else {
+                                Text("建议在 iPhone 洞府点「沟通灵脉」；成功后健康 App 才会出现本应用")
+                                    .font(.caption2)
+                                    .foregroundStyle(.tertiary)
+                                    .multilineTextAlignment(.center)
+                            }
                         } else {
                             // 已授权：主 CTA = 闭关
                             Button {
@@ -111,6 +124,12 @@ struct WatchContentView: View {
                                 }
                             }
                             .buttonStyle(CultivationPrimaryButtonStyle(accent: accent, compact: true))
+                            if let msg = sync.lastSyncMessage {
+                                Text(msg)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                    .multilineTextAlignment(.center)
+                            }
                         }
 
                         // 次要一行：摄气·步（可折叠）
