@@ -79,6 +79,24 @@ public enum MajorRealm: Int, CaseIterable, Sendable {
         }
     }
 
+    /// 大境界法相 Asset 名（一小境只改印玺角标，不换立绘）。
+    public var fashiImageName: String {
+        switch self {
+        case .qiIntroduction: "FashiQiIntroduction"
+        case .foundation: "FashiFoundation"
+        case .aperture: "FashiAperture"
+        case .tranquility: "FashiTranquility"
+        case .goldenCore: "FashiGoldenCore"
+        case .nascentSoul: "FashiNascentSoul"
+        case .union: "FashiUnion"
+        case .tribulation: "FashiTribulation"
+        case .ascension: "FashiAscension"
+        case .voidRefinement: "FashiVoidRefinement"
+        case .trueCave: "FashiTrueCave"
+        case .immortalDao: "FashiImmortalDao"
+        }
+    }
+
     /// 主色 RGB（0…1），供 UI / Widget 转 `Color`，避免 Core 依赖 SwiftUI。
     public var primaryRGB: (Double, Double, Double) {
         switch self {

@@ -11,5 +11,9 @@ public enum CultivationAppWiring {
         CultivationSyncCoordinator.shared.onMetricsApplied = { metrics in
             AdventureCoordinator.shared.updateProgress(with: metrics)
         }
+        CultivationCompanionSync.shared.activate()
+        CultivationLocalStore.shared.onDidSave = {
+            CultivationCompanionSync.shared.pushLocalStateIfNeeded()
+        }
     }
 }

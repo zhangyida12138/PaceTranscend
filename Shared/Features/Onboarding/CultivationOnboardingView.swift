@@ -79,15 +79,54 @@ public struct CultivationOnboardingView: View {
     }
     #else
     private var brandPage: some View {
-        onboardingPage(
-            title: "步履飞升",
-            subtitle: "把自律变成仙力",
-            detail: "每一次步履与入定，都是洞府中积蓄的修为。",
-            primaryTitle: "下一页",
-            primaryAction: { withAnimation { page = 1 } },
-            secondaryTitle: nil,
-            secondaryAction: nil
-        )
+        VStack(spacing: 16) {
+            Spacer(minLength: 20)
+            ZStack(alignment: .bottomTrailing) {
+                Image(MajorRealm.qiIntroduction.fashiImageName)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(maxHeight: 220)
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .strokeBorder(CultivationChrome.gold.opacity(0.4), lineWidth: 1)
+                    }
+                RealmSealIconView(
+                    major: .qiIntroduction,
+                    minor: .early,
+                    size: 44,
+                    showMistParticles: false
+                )
+                .padding(8)
+            }
+            .padding(.horizontal, 28)
+
+            Text("步履飞升")
+                .cultivationDisplayFont(.largeTitle, weight: .semibold)
+                .foregroundStyle(CultivationChrome.solidLabel)
+                .multilineTextAlignment(.center)
+            Text("把自律变成仙力")
+                .font(.title3)
+                .foregroundStyle(CultivationChrome.gold)
+                .multilineTextAlignment(.center)
+            Text("每一次步履与入定，都是洞府中积蓄的修为。")
+                .font(.body)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 8)
+
+            Spacer()
+            Button {
+                withAnimation { page = 1 }
+            } label: {
+                Text("下一页")
+            }
+            .buttonStyle(CultivationPrimaryButtonStyle(accent: MajorRealm.qiIntroduction.primary))
+            .padding(.horizontal, 24)
+            .padding(.bottom, 36)
+        }
+        .padding(.horizontal, 20)
+        .accessibilityElement(children: .combine)
     }
 
     private var mappingPage: some View {

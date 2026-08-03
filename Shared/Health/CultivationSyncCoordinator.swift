@@ -56,18 +56,6 @@ public final class CultivationSyncCoordinator: ObservableObject {
         healthAuthorized = false
     }
 
-    /// 仅首次启动自动弹健康授权；拒绝或已询问过后不再主动弹出。
-    public func requestHealthAccessOnFirstLaunchIfNeeded() async {
-        refreshAuthorizationState()
-        if !didPromptHealthAuth && canPresentHealthAuthorizationSheet() {
-            await requestHealthAccess(userInitiated: false)
-            return
-        }
-        if healthAuthorized {
-            await syncTodayFromHealthKit()
-        }
-    }
-
     public func requestHealthAccess() async {
         await requestHealthAccess(userInitiated: true)
     }
@@ -184,13 +172,14 @@ public final class CultivationSyncCoordinator: ObservableObject {
         do {
             let metrics = try await HealthKitCultivationService.fetchTodayMetrics(healthStore: healthStore)
             todayMetrics = metrics
-            let gained = cultivationStore.applyHealthMetrics(metrics)
             rebuildStatusTags(metrics: metrics)
             onMetricsApplied?(metrics)
             NotificationCenter.default.post(
                 name: CultivationSessionEvents.healthMetricsDidApply,
                 object: metrics
             )
+
+            let gained = cultivationStore.applyHealthMetrics(metrics)
             if let retention = cultivationStore.lastRetentionMessage {
                 lastSyncMessage = retention
             } else if gained > 0 {
@@ -298,6 +287,9 @@ public final class CultivationSyncCoordinator: ObservableObject {
         }
         if cultivationStore.breakCultivationWarning {
             tags.append(.breakWarning)
+        }
+        if metrics.vo2Max != nil {
+            tags.append(.nascentBreath)
         }
         activeStatusTags = tags
     }

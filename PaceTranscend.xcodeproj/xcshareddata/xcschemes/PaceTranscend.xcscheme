@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <Scheme
    LastUpgradeVersion = "1500"
-   version = "1.7">
+   version = "1.3">
    <BuildAction
       parallelizeBuildables = "YES"
       buildImplicitDependencies = "YES">
       <BuildActionEntries>
+         <!-- 只把 iPhone App 作为 Run 目标；Watch 经 Target Dependency + Embed 编入，避免 Xcode 自动选 Watch 模拟器 -->
          <BuildActionEntry
             buildForTesting = "YES"
             buildForRunning = "YES"
@@ -20,9 +21,10 @@
                ReferencedContainer = "container:PaceTranscend.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
+         <!-- Watch / Complications：仅随依赖构建，不作为独立 Run Destination -->
          <BuildActionEntry
             buildForTesting = "YES"
-            buildForRunning = "YES"
+            buildForRunning = "NO"
             buildForProfiling = "YES"
             buildForArchiving = "YES"
             buildForAnalyzing = "YES">
@@ -36,7 +38,7 @@
          </BuildActionEntry>
          <BuildActionEntry
             buildForTesting = "YES"
-            buildForRunning = "YES"
+            buildForRunning = "NO"
             buildForProfiling = "YES"
             buildForArchiving = "YES"
             buildForAnalyzing = "YES">

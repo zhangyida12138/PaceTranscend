@@ -19,7 +19,7 @@ public struct TribulationProgressView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 4) {
                         Text(challenge.name)
-                            .font(.headline)
+                            .cultivationDisplayFont(.headline, weight: .semibold)
                         difficultyStars
                     }
                     Text(challenge.subtitle)

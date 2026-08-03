@@ -15,6 +15,20 @@ public enum AdventureNotificationScheduler {
         }
     }
 
+    public static func currentSettings() async -> UNNotificationSettings {
+        await UNUserNotificationCenter.current().notificationSettings()
+    }
+
+    public static func isAuthorized() async -> Bool {
+        let settings = await currentSettings()
+        switch settings.authorizationStatus {
+        case .authorized, .provisional, .ephemeral:
+            return true
+        default:
+            return false
+        }
+    }
+
     /// 每周六上午 10:00 发送奇遇邀请（本地重复）。
     public static func scheduleWeeklyInvite() async {
         let center = UNUserNotificationCenter.current()

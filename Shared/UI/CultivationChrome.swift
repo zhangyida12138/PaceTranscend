@@ -18,6 +18,13 @@ public enum CultivationChrome {
     public static let jadeTop = Color(red: 0.16, green: 0.22, blue: 0.24)
     public static let jadeBottom = Color(red: 0.11, green: 0.15, blue: 0.18)
 
+    /// 心境加成 / 睡眠段（进度条绿）
+    public static let qiSleep = Color(red: 0.45, green: 0.88, blue: 0.55)
+    /// 心境倍率高亮
+    public static let mentalBoost = Color(red: 0.55, green: 0.90, blue: 0.72)
+    /// 体质倍率
+    public static let constitution = Color(red: 0.92, green: 0.55, blue: 0.55)
+
     public static var jadeFill: LinearGradient {
         LinearGradient(
             colors: [jadeTop.opacity(0.88), jadeBottom.opacity(0.92)],

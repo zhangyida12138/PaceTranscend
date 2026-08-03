@@ -31,9 +31,12 @@ public final class CultivationLocalStore: ObservableObject {
     /// 最近一次留存向提示（连修奖励等）。
     @Published public private(set) var lastRetentionMessage: String?
 
+    /// 本地存档保存成功后的旁路钩子（由 Composition 接到伴侣同步，Core 不依赖 WatchConnectivity）。
+    public var onDidSave: (() -> Void)?
+
     private let encoder: JSONEncoder = {
         let e = JSONEncoder()
-        e.outputFormatting = [.sortedKeys, .prettyPrinted]
+        e.outputFormatting = [.sortedKeys]
         return e
     }()
 
@@ -69,6 +72,12 @@ public final class CultivationLocalStore: ObservableObject {
         var positiveRingDayKey: String?
         var lastTribulationMilestoneTier: Int
         var breakCultivationWarning: Bool
+        /// 已结算过的 VO2 Max 峰值（不随日界清零）。
+        var creditedVO2Max: Double
+        /// 伴侣同步 LWW 时间戳；旧存档缺省为 distantPast。
+        var updatedAt: Date
+        /// 重开仙途等显式重置世代；更高者整包覆盖（避免被对端旧高境界盖回）。
+        var syncEpoch: Int
 
         init(
             major: Int,
@@ -99,7 +108,10 @@ public final class CultivationLocalStore: ObservableObject {
             lastStreakRewardTier: Int = 0,
             positiveRingDayKey: String? = nil,
             lastTribulationMilestoneTier: Int = 0,
-            breakCultivationWarning: Bool = false
+            breakCultivationWarning: Bool = false,
+            creditedVO2Max: Double = 0,
+            updatedAt: Date = .distantPast,
+            syncEpoch: Int = 0
         ) {
             self.major = major
             self.minor = minor
@@ -130,6 +142,9 @@ public final class CultivationLocalStore: ObservableObject {
             self.positiveRingDayKey = positiveRingDayKey
             self.lastTribulationMilestoneTier = lastTribulationMilestoneTier
             self.breakCultivationWarning = breakCultivationWarning
+            self.creditedVO2Max = creditedVO2Max
+            self.updatedAt = updatedAt
+            self.syncEpoch = syncEpoch
         }
 
         init(from decoder: Decoder) throws {
@@ -163,6 +178,9 @@ public final class CultivationLocalStore: ObservableObject {
             positiveRingDayKey = try c.decodeIfPresent(String.self, forKey: .positiveRingDayKey)
             lastTribulationMilestoneTier = try c.decodeIfPresent(Int.self, forKey: .lastTribulationMilestoneTier) ?? 0
             breakCultivationWarning = try c.decodeIfPresent(Bool.self, forKey: .breakCultivationWarning) ?? false
+            creditedVO2Max = try c.decodeIfPresent(Double.self, forKey: .creditedVO2Max) ?? 0
+            updatedAt = try c.decodeIfPresent(Date.self, forKey: .updatedAt) ?? .distantPast
+            syncEpoch = try c.decodeIfPresent(Int.self, forKey: .syncEpoch) ?? 0
         }
     }
 
@@ -182,12 +200,77 @@ public final class CultivationLocalStore: ObservableObject {
     private var lastStreakRewardTier: Int = 0
     private var positiveRingDayKey: String?
     private var lastTribulationMilestoneTier: Int = 0
+    private var stateUpdatedAt: Date = .distantPast
+    /// 显式重置世代（重开仙途 +1）；跨端同步时优先于境界高低。
+    private var syncEpoch: Int = 0
+    /// 已发放 VO2 提升奖励的峰值（跨日保留）。
+    private var creditedVO2Max: Double = 0
+    /// 导入远端快照时抑制中间 save，避免 LWW 时间戳被冲掉或回推伴侣。
+    private var suppressPersistence = false
 
     /// 供雷劫判定读取 HRV 加成。
     public var currentHRVBaseline: Double? { hrvBaseline }
 
+    /// 当前存档 LWW 时间戳（伴侣同步用）。
+    public var stateUpdatedAtForSync: Date { stateUpdatedAt }
+
     private init() {
         load()
+    }
+
+    /// 伴侣导入结果：用于决定是否回推本机更高修为。
+    public enum CompanionImportResult: Sendable {
+        case applied
+        case rejectedStaleOrEqual
+        case rejectedLocalAhead
+        case decodeFailed
+    }
+
+    /// 导出当前内存态为 JSON（含 updatedAt），供伴侣同步。
+    public func exportStateData() -> Data? {
+        try? encoder.encode(makeSnapshot(updatedAt: stateUpdatedAt))
+    }
+
+    /// 导入对端存档：
+    /// 1) `syncEpoch` 更高者整包覆盖（重开仙途不会被旧高境界盖回）
+    /// 2) 同世代：修为更高优先；同进度再比 `updatedAt`
+    /// 不触发 `onDidSave`。
+    @discardableResult
+    public func applyImportedStateData(_ data: Data) -> CompanionImportResult {
+        guard let snap = try? decoder.decode(Snapshot.self, from: data) else { return .decodeFailed }
+        if snap.syncEpoch > syncEpoch {
+            suppressPersistence = true
+            applySnapshot(snap, rollDay: false)
+            suppressPersistence = false
+            persistSnapshot(makeSnapshot(updatedAt: stateUpdatedAt), notifyCompanion: false)
+            return .applied
+        }
+        if snap.syncEpoch < syncEpoch {
+            return .rejectedLocalAhead
+        }
+        let local = makeSnapshot(updatedAt: stateUpdatedAt)
+        let progress = Self.compareCultivationProgress(remote: snap, local: local)
+        if progress < 0 {
+            return .rejectedLocalAhead
+        }
+        if progress == 0, snap.updatedAt <= stateUpdatedAt {
+            return .rejectedStaleOrEqual
+        }
+        suppressPersistence = true
+        applySnapshot(snap, rollDay: false)
+        suppressPersistence = false
+        persistSnapshot(makeSnapshot(updatedAt: stateUpdatedAt), notifyCompanion: false)
+        return .applied
+    }
+
+    /// >0 远端更高；<0 本地更高；0 同进度。
+    private static func compareCultivationProgress(remote: Snapshot, local: Snapshot) -> Int {
+        if remote.major != local.major { return remote.major > local.major ? 1 : -1 }
+        if remote.minor != local.minor { return remote.minor > local.minor ? 1 : -1 }
+        let remoteExp = remote.experience + remote.tribulationCarrySpirit
+        let localExp = local.experience + local.tribulationCarrySpirit
+        if abs(remoteExp - localExp) < 0.5 { return 0 }
+        return remoteExp > localExp ? 1 : -1
     }
 
     public var majorRealm: MajorRealm { MajorRealm.clampedMajor(major) }
@@ -361,6 +444,18 @@ public final class CultivationLocalStore: ObservableObject {
         }
     }
 
+    /// 测试：一键升到终境证道成仙 · 圆满。
+    public func debugJumpToMaxRealm() {
+        tribulationLockoutUntil = nil
+        major = CultivationCurve.maxMajor
+        minor = CultivationCurve.maxMinor
+        experience = CultivationCurve.expRequired(major: major, minor: minor)
+        awaitingTribulation = false
+        tribulationStartedAt = nil
+        tribulationCarrySpirit = 0
+        save()
+    }
+
     /// 从 HealthKit 当日指标增量结算灵力；返回实际增加的修为。
     @discardableResult
     public func applyHealthMetrics(_ metrics: CultivationDayMetrics) -> Double {
@@ -404,6 +499,31 @@ public final class CultivationLocalStore: ObservableObject {
                 raw: raw,
                 multiplier: mentalMultiplier * spiritGainPenalty * outdoor * meridianMul * constitutionMultiplier
             )
+        }
+
+        let vo2Raw = CultivationSpiritFormulas.vo2ImprovementSpirit(
+            current: metrics.vo2Max,
+            creditedPeak: creditedVO2Max
+        )
+        if let vo2 = metrics.vo2Max, vo2 > 0 {
+            let nascent = CultivationSpiritFormulas.nascentSoulVO2Multiplier(
+                majorLevel: major,
+                hasVO2Reading: true
+            )
+            if creditedVO2Max <= 0 {
+                // 首次感应：记下基线并发放少量开悟，避免一次发放大额
+                creditedVO2Max = vo2
+                totalGain += creditAndGainSpirit(
+                    raw: CultivationSpiritFormulas.vo2FirstSightSpirit,
+                    multiplier: mentalMultiplier * spiritGainPenalty * constitutionMultiplier * nascent
+                )
+            } else if vo2Raw > 0 {
+                totalGain += creditAndGainSpirit(
+                    raw: vo2Raw,
+                    multiplier: mentalMultiplier * spiritGainPenalty * constitutionMultiplier * nascent
+                )
+                creditedVO2Max = max(creditedVO2Max, vo2)
+            }
         }
 
         if CultivationSpiritFormulas.rollSleepInsight(deepSleepFraction: metrics.deepSleepFraction) {
@@ -496,6 +616,9 @@ public final class CultivationLocalStore: ObservableObject {
         lastTribulationMilestoneTier = 0
         breakCultivationWarning = false
         lastRetentionMessage = nil
+        creditedVO2Max = 0
+        // 提升世代，强制对端接受重置后的低境界，避免「重开仙途又被同步回满级」
+        syncEpoch += 1
         CultivationOnboardingFlags.resetForDebug()
         save()
     }
@@ -653,6 +776,10 @@ public final class CultivationLocalStore: ObservableObject {
     private func load() {
         guard let data = CultivationPersistence.loadStateData() else { return }
         guard let snap = try? decoder.decode(Snapshot.self, from: data) else { return }
+        applySnapshot(snap, rollDay: true)
+    }
+
+    private func applySnapshot(_ snap: Snapshot, rollDay: Bool) {
         major = max(1, min(CultivationCurve.maxMajor, snap.major))
         minor = max(1, min(CultivationCurve.maxMinor, snap.minor))
         experience = max(0, snap.experience)
@@ -682,9 +809,14 @@ public final class CultivationLocalStore: ObservableObject {
         positiveRingDayKey = snap.positiveRingDayKey
         lastTribulationMilestoneTier = max(0, snap.lastTribulationMilestoneTier)
         breakCultivationWarning = snap.breakCultivationWarning
+        creditedVO2Max = max(0, snap.creditedVO2Max)
+        stateUpdatedAt = snap.updatedAt
+        syncEpoch = max(0, snap.syncEpoch)
         mentalMultiplier = CultivationSpiritFormulas.sleepMultiplier(hours: nil)
 
-        rollSyncDayIfNeeded()
+        if rollDay {
+            rollSyncDayIfNeeded()
+        }
 
         if major >= CultivationCurve.maxMajor {
             awaitingTribulation = false
@@ -705,8 +837,8 @@ public final class CultivationLocalStore: ObservableObject {
         }
     }
 
-    private func save() {
-        let snap = Snapshot(
+    private func makeSnapshot(updatedAt: Date) -> Snapshot {
+        Snapshot(
             major: major,
             minor: minor,
             experience: experience,
@@ -735,12 +867,27 @@ public final class CultivationLocalStore: ObservableObject {
             lastStreakRewardTier: lastStreakRewardTier,
             positiveRingDayKey: positiveRingDayKey,
             lastTribulationMilestoneTier: lastTribulationMilestoneTier,
-            breakCultivationWarning: breakCultivationWarning
+            breakCultivationWarning: breakCultivationWarning,
+            creditedVO2Max: creditedVO2Max,
+            updatedAt: updatedAt,
+            syncEpoch: syncEpoch
         )
+    }
+
+    private func save() {
+        guard !suppressPersistence else { return }
+        stateUpdatedAt = Date()
+        persistSnapshot(makeSnapshot(updatedAt: stateUpdatedAt), notifyCompanion: true)
+    }
+
+    private func persistSnapshot(_ snap: Snapshot, notifyCompanion: Bool) {
         do {
             let data = try encoder.encode(snap)
             try CultivationPersistence.writeStateData(data)
             CultivationWidgetReloader.reloadComplications()
+            if notifyCompanion {
+                onDidSave?()
+            }
         } catch {
             // 纯前端：失败时仅保持内存态；上架前可在 Xcode 确认 App Group 已开启。
         }

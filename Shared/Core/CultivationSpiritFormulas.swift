@@ -59,6 +59,24 @@ public enum CultivationSpiritFormulas: Sendable {
         hasOutdoorWorkout ? 2.0 : 1.0
     }
 
+    /// 元神吐纳：VO2 Max 相对已结算峰值的提升转化为灵力。
+    /// - Returns: 原始灵力（再乘心境/体质等倍率）；`creditedPeak` 不随日界清零。
+    public static func vo2ImprovementSpirit(current: Double?, creditedPeak: Double) -> Double {
+        guard let current, current > 0, creditedPeak > 0 else { return 0 }
+        let delta = current - creditedPeak
+        guard delta >= 0.05 else { return 0 }
+        return delta * 150
+    }
+
+    /// 首次读到 VO2 Max 时的开悟灵力（建立基线，避免一次发放大额）。
+    public static let vo2FirstSightSpirit: Double = 80
+
+    /// 第六境起：已有 VO2 读数时额外吐纳倍率（叠在 VO2 灵力上）。
+    public static func nascentSoulVO2Multiplier(majorLevel: Int, hasVO2Reading: Bool) -> Double {
+        guard hasVO2Reading, majorLevel >= 6 else { return 1.0 }
+        return 1.25
+    }
+
     /// 每日固定修为：`100 × major + 当前小境需求 × 1%`（每天仅结算一次）。
     public static func dailyBaseSpirit(majorLevel: Int, minorLevel: Int = 1) -> Double {
         let m = max(1, min(CultivationCurve.maxMajor, majorLevel))
@@ -113,6 +131,7 @@ public enum CultivationStatusTag: String, Sendable, CaseIterable {
     case strongBody = "体质充盈"
     case continuousCultivation = "连修精进"
     case breakWarning = "断修将至"
+    case nascentBreath = "元神吐纳"
 
     public var systemImage: String {
         switch self {
@@ -124,6 +143,7 @@ public enum CultivationStatusTag: String, Sendable, CaseIterable {
         case .strongBody: "heart.fill"
         case .continuousCultivation: "calendar.badge.checkmark"
         case .breakWarning: "exclamationmark.triangle.fill"
+        case .nascentBreath: "lungs.fill"
         }
     }
 }

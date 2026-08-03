@@ -134,7 +134,7 @@ public struct TribulationOutcomeOverlay: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(style.accent.opacity(0.9))
             Text(primaryTitle)
-                .font(.system(.title, design: .rounded))
+                .cultivationDisplayFont(.title, weight: .semibold)
                 .fontWeight(.semibold)
                 .foregroundStyle(
                     LinearGradient(

@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 #endif
 
-/// 洞府首页：英雄印玺区（与 ContentView / Watch 共用叙事）。
+/// 洞府首页：英雄法相区（大境界换立绘；小境界只改印玺角标）。
 public struct CultivationHomeHeroView: View {
     let major: MajorRealm
     let minor: MinorRealmStage
@@ -37,20 +37,76 @@ public struct CultivationHomeHeroView: View {
         self.reduceMotion = reduceMotion
     }
 
-    public var body: some View {
-        VStack(spacing: sealSize > 80 ? 14 : 8) {
-            RealmSealIconView(major: major, minor: minor, size: sealSize, showMistParticles: showMist)
-                .frame(maxWidth: .infinity)
-                .accessibilityLabel("\(major.title)，\(minor.title)")
-                .modifier(OptionalEntranceSeal(entrance: entrance, reduceMotion: reduceMotion))
+    private var fashiHeight: CGFloat {
+        #if os(watchOS)
+        // 表上裁上半身（顶对齐），高度略增以容纳头肩
+        124
+        #else
+        sealSize * 2.55
+        #endif
+    }
 
-            VStack(spacing: 4) {
+    private var badgeSealSize: CGFloat {
+        #if os(watchOS)
+        36
+        #else
+        max(40, sealSize * 0.36)
+        #endif
+    }
+
+    public var body: some View {
+        VStack(spacing: sealSize > 80 ? 12 : 6) {
+            ZStack(alignment: .bottomTrailing) {
+                #if os(watchOS)
+                // 竖图：顶对齐裁切，优先保住头脸（居中会切掉头只剩胸口）
+                GeometryReader { geo in
+                    Image(major.fashiImageName)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+                        .clipped()
+                }
+                .frame(height: fashiHeight)
+                .frame(maxWidth: .infinity)
+                .background(CultivationChrome.ink)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(
+                            CultivationChrome.gold.opacity(0.28 + 0.35 * minor.auraStrength),
+                            lineWidth: 1
+                        )
+                }
+                #else
+                CultivationFashiHeroImage(
+                    name: major.fashiImageName,
+                    height: fashiHeight,
+                    aura: minor.auraStrength,
+                    major: major,
+                    reduceMotion: reduceMotion
+                )
+                #endif
+
+                RealmSealIconView(
+                    major: major,
+                    minor: minor,
+                    size: badgeSealSize,
+                    showMistParticles: showMist && !reduceMotion
+                )
+                .padding(6)
+                .accessibilityHidden(true)
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityLabel("\(major.title)，\(minor.title)，法相")
+            .modifier(OptionalEntranceSeal(entrance: entrance, reduceMotion: reduceMotion))
+
+            VStack(spacing: 2) {
                 Text(major.title)
                     .cultivationDisplayFont(sealSize > 80 ? .title2 : .headline, weight: .semibold)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
                 Text(minor.title)
-                    .font(sealSize > 80 ? .subheadline : .caption)
+                    .font(sealSize > 80 ? .subheadline : .caption2)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: .infinity)
@@ -58,9 +114,14 @@ public struct CultivationHomeHeroView: View {
                     Text(omenTitle)
                         .font(.caption2)
                         .foregroundStyle(CultivationChrome.gold.opacity(0.85))
+                        .lineLimit(1)
                 }
             }
+            #if os(watchOS)
+            .padding(.horizontal, 4)
+            #else
             .cultivationHeroCaptionChrome()
+            #endif
             .accessibilityElement(children: .combine)
             .modifier(OptionalEntranceTitle(entrance: entrance, reduceMotion: reduceMotion))
 
@@ -139,7 +200,7 @@ public struct CultivationSpiritProgressCard: View {
         return VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("灵力修为")
-                    .font(.subheadline.weight(.medium))
+                    .cultivationDisplayFont(.subheadline, weight: .medium)
                 Spacer()
                 Text("\(Int(store.experience)) / \(Int(need))")
                     .font(.caption.monospacedDigit())
@@ -148,8 +209,14 @@ public struct CultivationSpiritProgressCard: View {
             DualToneProgressView(
                 progress: store.progressUnit,
                 activeFraction: store.todayActiveSpiritFraction,
-                activeTint: accent
+                activeTint: accent,
+                sleepTint: CultivationChrome.qiSleep
             )
+            HStack(spacing: 12) {
+                legendDot(color: accent, title: "摄气")
+                legendDot(color: CultivationChrome.qiSleep, title: "心境")
+                Spacer(minLength: 0)
+            }
             HStack {
                 Label("摄气", systemImage: "wind")
                     .font(.caption2)
@@ -157,7 +224,7 @@ public struct CultivationSpiritProgressCard: View {
                 Spacer()
                 Label("心境 ×\(String(format: "%.1f", store.mentalMultiplier))", systemImage: "moon.stars")
                     .font(.caption2)
-                    .foregroundStyle(Color(red: 0.55, green: 0.90, blue: 0.72))
+                    .foregroundStyle(CultivationChrome.mentalBoost)
             }
             HStack {
                 Label("日修 \(Int(CultivationSpiritFormulas.dailyBaseSpirit(majorLevel: store.major, minorLevel: store.minor)))", systemImage: "leaf")
@@ -166,10 +233,10 @@ public struct CultivationSpiritProgressCard: View {
                 Spacer()
                 Label("体质 ×\(String(format: "%.2f", store.constitutionMultiplier))", systemImage: "drop.fill")
                     .font(.caption2)
-                    .foregroundStyle(Color(red: 0.92, green: 0.55, blue: 0.55))
+                    .foregroundStyle(CultivationChrome.constitution)
             }
             if store.awaitingTribulation {
-                Text("圆满待劫：需渡雷劫方可突破。日修半额入积蓄，破境后可带入。")
+                Text("圆满待劫：需渡雷劫方可突破。")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                 if store.tribulationCarrySpirit > 0 {
@@ -181,7 +248,7 @@ public struct CultivationSpiritProgressCard: View {
             if store.consecutiveRingDays >= 3 {
                 Text("连修 \(store.consecutiveRingDays) 日")
                     .font(.caption2)
-                    .foregroundStyle(Color(red: 0.55, green: 0.90, blue: 0.72))
+                    .foregroundStyle(CultivationChrome.mentalBoost)
             }
             if let msg = store.lastRetentionMessage {
                 Text(msg)
@@ -190,6 +257,17 @@ public struct CultivationSpiritProgressCard: View {
             }
         }
         .cultivationInsetCard()
+    }
+
+    private func legendDot(color: Color, title: String) -> some View {
+        HStack(spacing: 4) {
+            Circle()
+                .fill(color)
+                .frame(width: 6, height: 6)
+            Text(title)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
     }
 }
 
@@ -218,7 +296,7 @@ public struct CultivationQiPulseCard: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("今日气机")
-                .font(.subheadline.weight(.medium))
+                .cultivationDisplayFont(.subheadline, weight: .medium)
 
             if let msg = sync.lastSyncMessage {
                 Text(msg)
@@ -239,6 +317,11 @@ public struct CultivationQiPulseCard: View {
                     Text(String(format: "昨夜入定 %.1f 时辰", sleep))
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
+                }
+                if let vo2 = m.vo2Max {
+                    Text(String(format: "元神吐纳 VO₂ Max %.1f", vo2))
+                        .font(.caption2)
+                        .foregroundStyle(CultivationChrome.gold.opacity(0.9))
                 }
             }
 
@@ -323,12 +406,18 @@ public struct CultivationQiPulseCard: View {
                     .buttonStyle(CultivationSecondaryButtonStyle(accent: accent))
                 Button("跳过渡劫") {
                     store.debugPrepareSkipTribulation()
-                    if store.majorRealm != .ascension {
+                    // 终境是证道成仙(12)，不是大乘飞升(9)
+                    if store.major < CultivationCurve.maxMajor {
                         sync.pendingTribulationOutcome = .success
                     }
                 }
                 .buttonStyle(CultivationSecondaryButtonStyle(accent: accent))
             }
+            .font(.caption)
+            Button("直达证道") {
+                store.debugJumpToMaxRealm()
+            }
+            .buttonStyle(CultivationSecondaryButtonStyle(accent: accent))
             .font(.caption)
             Button("重置入门引导") {
                 CultivationOnboardingFlags.resetForDebug()
@@ -339,3 +428,86 @@ public struct CultivationQiPulseCard: View {
         .padding(.top, 4)
     }
 }
+
+#if os(iOS)
+/// iPhone 法相：后台降采样解码，避免首帧主线程解大 PNG。
+struct CultivationFashiHeroImage: View {
+    let name: String
+    let height: CGFloat
+    let aura: Double
+    let major: MajorRealm
+    let reduceMotion: Bool
+
+    @State private var image: UIImage?
+    @State private var appeared = false
+
+    var body: some View {
+        ZStack {
+            CultivationChrome.ink
+                .opacity(image == nil ? 1 : 0)
+            if let image {
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFit()
+                    .opacity(appeared ? 1 : 0)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: height)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(
+                    CultivationChrome.gold.opacity(0.22 + 0.38 * aura),
+                    lineWidth: 1
+                )
+        }
+        .overlay(alignment: .bottom) {
+            LinearGradient(
+                colors: [.clear, CultivationChrome.ink.opacity(0.45)],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .frame(height: height * 0.28)
+            .allowsHitTesting(false)
+        }
+        .shadow(
+            color: major.primary.opacity(0.18 + 0.22 * aura),
+            radius: reduceMotion ? 0 : 10
+        )
+        .task(id: name) {
+            appeared = false
+            let targetHeight = height * UIScreen.main.scale
+            let assetName = name
+            let loaded = await Task.detached(priority: .userInitiated) {
+                CultivationFashiDecoder.downsample(named: assetName, maxPixelHeight: targetHeight)
+            }.value
+            image = loaded
+            withAnimation(.easeOut(duration: 0.22)) {
+                appeared = true
+            }
+        }
+    }
+}
+
+private enum CultivationFashiDecoder {
+    static func downsample(named name: String, maxPixelHeight: CGFloat) -> UIImage? {
+        guard let raw = UIImage(named: name) else { return nil }
+        return resize(raw, maxPixelHeight: maxPixelHeight)
+    }
+
+    static func resize(_ image: UIImage, maxPixelHeight: CGFloat) -> UIImage {
+        let pixelH = image.size.height * image.scale
+        guard pixelH > maxPixelHeight, maxPixelHeight > 0 else { return image }
+        let scale = maxPixelHeight / pixelH
+        let newSize = CGSize(width: image.size.width * image.scale * scale, height: maxPixelHeight)
+        let format = UIGraphicsImageRendererFormat.default()
+        format.scale = 1
+        format.opaque = false
+        let renderer = UIGraphicsImageRenderer(size: newSize, format: format)
+        return renderer.image { _ in
+            image.draw(in: CGRect(origin: .zero, size: newSize))
+        }
+    }
+}
+#endif

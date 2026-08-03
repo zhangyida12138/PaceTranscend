@@ -5,13 +5,13 @@ public struct DualToneProgressView: View {
     public var progress: Double
     public var activeFraction: Double
     public var activeTint: Color
-    public var sleepTint: Color = Color(red: 0.45, green: 0.88, blue: 0.55)
+    public var sleepTint: Color = CultivationChrome.qiSleep
 
     public init(
         progress: Double,
         activeFraction: Double,
         activeTint: Color,
-        sleepTint: Color = Color(red: 0.45, green: 0.88, blue: 0.55)
+        sleepTint: Color = CultivationChrome.qiSleep
     ) {
         self.progress = min(1, max(0, progress))
         self.activeFraction = min(1, max(0, activeFraction))

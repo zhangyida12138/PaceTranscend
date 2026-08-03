@@ -1,5 +1,4 @@
 import SwiftUI
-import UserNotifications
 
 struct ContentView: View {
     @EnvironmentObject private var store: CultivationLocalStore
@@ -16,6 +15,7 @@ struct ContentView: View {
     @State private var showAbout = false
     @State private var hasCompletedOnboarding = CultivationOnboardingFlags.hasCompletedOnboarding
     @State private var notificationAuthorized = true
+    @State private var didInitialBootstrap = false
     @StateObject private var entrance = CultivationEntranceController()
     @ObservedObject private var adventure = AdventureCoordinator.shared
     @ObservedObject private var weather = WeatherBackdropController.shared
@@ -61,11 +61,26 @@ struct ContentView: View {
                         minor: store.minorStage,
                         sealSize: 112,
                         showMist: !isXcodePreview,
+                        omenTitle: weather.omenCaption ?? weather.kind.omenTitle,
                         statusTags: sync.activeStatusTags,
                         showDebuffReasons: true,
                         entrance: entrance,
                         reduceMotion: reduceMotion
                     )
+
+                    CultivationSyncStatusBanner()
+
+                    if store.awaitingTribulation, let challenge = store.currentTribulationChallenge {
+                        TribulationProgressView(
+                            challenge: challenge,
+                            evaluation: sync.tribulationEvaluation,
+                            isLockedOut: store.isInTribulationLockout,
+                            lockoutDaysRemaining: store.tribulationLockoutDaysRemaining,
+                            isEvaluating: sync.isEvaluatingTribulation,
+                            onEvaluate: { Task { await sync.evaluateTribulationIfNeeded() } }
+                        )
+                        .cultivationContentShell(mist: accent, major: store.majorRealm)
+                    }
 
                     VStack(spacing: 14) {
                         CultivationSpiritProgressCard(store: store, accent: accent)
@@ -80,10 +95,9 @@ struct ContentView: View {
                                 false
                                 #endif
                             }(),
-                            locationOmen: weather.omenCaption
+                            locationOmen: nil
                         )
                     }
-                    .cultivationContentShell(mist: accent, major: store.majorRealm)
                     .cultivationEntranceContent(entrance)
 
                     Button {
@@ -109,18 +123,17 @@ struct ContentView: View {
             }
             .scrollContentBackground(.hidden)
             .background {
-                CultivationWeatherCrossfadeBackdrop(kind: weather.kind, accent: accent)
+                CultivationWeatherCrossfadeBackdrop(
+                    kind: weather.kind,
+                    accent: accent,
+                    animate: entrance.contentReady && !reduceMotion
+                )
             }
             .allowsHitTesting(entrance.allowsInteraction)
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    VStack(spacing: 1) {
-                        Text("步履飞升")
-                            .cultivationDisplayFont(.headline, weight: .semibold)
-                        Text(weather.omenCaption ?? weather.kind.omenTitle)
-                            .font(.caption2)
-                            .foregroundStyle(.secondary)
-                    }
+                    Text("步履飞升")
+                        .cultivationDisplayFont(.headline, weight: .semibold)
                 }
             }
             .navigationBarTitleDisplayMode(.inline)
@@ -150,9 +163,12 @@ struct ContentView: View {
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
+                // 冷启动由 `.task` 负责；此处仅处理回前台
+                guard didInitialBootstrap else { return }
                 Task { await onBecomeActive() }
             case .background, .inactive:
                 entrance.noteBackground()
+                CultivationHomeBootstrap.runResignActive()
             @unknown default:
                 break
             }
@@ -185,13 +201,13 @@ struct ContentView: View {
                         .foregroundStyle(CultivationChrome.gold)
                 }
                 .padding(.horizontal, 14)
-                .padding(.vertical, 12)
+                .padding(.vertical, 10)
                 .background {
-                    RoundedRectangle(cornerRadius: CultivationChrome.contentCorner, style: .continuous)
-                        .fill(CultivationChrome.jadeFill)
+                    RoundedRectangle(cornerRadius: CultivationChrome.insetCorner, style: .continuous)
+                        .fill(CultivationChrome.insetFill)
                         .overlay {
-                            RoundedRectangle(cornerRadius: CultivationChrome.contentCorner, style: .continuous)
-                                .strokeBorder(CultivationChrome.gold.opacity(0.35), lineWidth: 1)
+                            RoundedRectangle(cornerRadius: CultivationChrome.insetCorner, style: .continuous)
+                                .strokeBorder(CultivationChrome.gold.opacity(0.28), lineWidth: 1)
                         }
                 }
             }
@@ -205,16 +221,6 @@ struct ContentView: View {
                             .font(.caption2)
                             .foregroundStyle(.tertiary)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    if store.awaitingTribulation, let challenge = store.currentTribulationChallenge {
-                        TribulationProgressView(
-                            challenge: challenge,
-                            evaluation: sync.tribulationEvaluation,
-                            isLockedOut: store.isInTribulationLockout,
-                            lockoutDaysRemaining: store.tribulationLockoutDaysRemaining,
-                            isEvaluating: sync.isEvaluatingTribulation,
-                            onEvaluate: { Task { await sync.evaluateTribulationIfNeeded() } }
-                        )
                     }
                     Button("关于步履飞升") { showAbout = true }
                         .font(.footnote)
@@ -251,14 +257,17 @@ struct ContentView: View {
         guard hasCompletedOnboarding else { return }
         applySideHallPolicy()
         entrance.playIfNeeded(reduceMotion: reduceMotion)
-        try? await Task.sleep(nanoseconds: 300_000_000)
-        let notified = await CultivationHomeBootstrap.runActive(
+        notificationAuthorized = await CultivationHomeBootstrap.runActive(
             sync: sync,
             weather: weather,
             options: .iPhone
         )
-        notificationAuthorized = notified
-        await refreshNotificationFlag()
+        didInitialBootstrap = true
+        // 通知授权已延后申请，稍后再读一次状态
+        Task {
+            try? await Task.sleep(nanoseconds: 1_200_000_000)
+            notificationAuthorized = await AdventureNotificationScheduler.isAuthorized()
+        }
     }
 
     @MainActor
@@ -275,14 +284,7 @@ struct ContentView: View {
             options: .iPhone
         )
         applySideHallPolicy()
-        await refreshNotificationFlag()
-    }
-
-    private func refreshNotificationFlag() async {
-        let settings = await UNUserNotificationCenter.current().notificationSettings()
-        notificationAuthorized = settings.authorizationStatus == .authorized
-            || settings.authorizationStatus == .provisional
-            || settings.authorizationStatus == .ephemeral
+        notificationAuthorized = await AdventureNotificationScheduler.isAuthorized()
     }
 }
 

@@ -12,6 +12,7 @@ struct WatchContentView: View {
     @State private var showAbout = false
     @State private var hasCompletedOnboarding = CultivationOnboardingFlags.hasCompletedOnboarding
     @State private var metricsExpanded = false
+    @State private var didInitialBootstrap = false
     #if DEBUG
     @State private var debugExpanded = false
     #endif
@@ -52,9 +53,10 @@ struct WatchContentView: View {
                     CultivationHomeHeroView(
                         major: store.majorRealm,
                         minor: store.minorStage,
-                        sealSize: 56,
+                        sealSize: 76,
                         showMist: true,
                         omenTitle: weather.omenCaption ?? weather.kind.omenTitle,
+                        statusTags: Array(sync.activeStatusTags.prefix(2)),
                         entrance: entrance,
                         reduceMotion: reduceMotion
                     )
@@ -63,6 +65,8 @@ struct WatchContentView: View {
                         debugExpanded.toggle()
                     }
                     #endif
+
+                    CultivationSyncStatusBanner(compact: true)
 
                     // 双色进度 + 简短分数
                     VStack(spacing: 8) {
@@ -153,11 +157,23 @@ struct WatchContentView: View {
 
                         #if DEBUG
                         if debugExpanded {
+                            if let note = CultivationCompanionSync.shared.lastSyncNote {
+                                Text(note)
+                                    .font(.caption2)
+                                    .foregroundStyle(.orange)
+                                    .multilineTextAlignment(.center)
+                            }
+                            Button("强制同步") {
+                                Task {
+                                    await CultivationCompanionSync.shared.reconcileWithCompanion()
+                                }
+                            }
+                            .font(.caption2)
                             HStack(spacing: 6) {
                                 Button("+经验") { store.debugAddExperience(200) }.font(.caption2)
                                 Button("跳劫") {
                                     store.debugPrepareSkipTribulation()
-                                    if store.majorRealm != .ascension {
+                                    if store.major < CultivationCurve.maxMajor {
                                         sync.pendingTribulationOutcome = .success
                                     }
                                 }
@@ -179,7 +195,11 @@ struct WatchContentView: View {
             }
             .scrollContentBackground(.hidden)
             .background {
-                CultivationWeatherCrossfadeBackdrop(kind: weather.kind, accent: accent)
+                CultivationWeatherCrossfadeBackdrop(
+                    kind: weather.kind,
+                    accent: accent,
+                    animate: entrance.contentReady && !reduceMotion
+                )
             }
             .allowsHitTesting(entrance.allowsInteraction)
             .navigationTitle("步履飞升")
@@ -203,7 +223,7 @@ struct WatchContentView: View {
                 #if DEBUG
                 if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" { return }
                 #endif
-                guard hasCompletedOnboarding else { return }
+                guard hasCompletedOnboarding, didInitialBootstrap else { return }
                 entrance.playIfNeeded(reduceMotion: reduceMotion)
                 Task {
                     await CultivationHomeBootstrap.runBecomeActive(
@@ -215,6 +235,7 @@ struct WatchContentView: View {
                 }
             case .background, .inactive:
                 entrance.noteBackground()
+                CultivationHomeBootstrap.runResignActive()
             @unknown default:
                 break
             }
@@ -239,6 +260,7 @@ struct WatchContentView: View {
             weather: weather,
             options: .watch
         )
+        didInitialBootstrap = true
     }
 }
 

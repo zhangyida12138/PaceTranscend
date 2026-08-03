@@ -69,15 +69,12 @@ public final class CultivationEntranceController: ObservableObject {
         sealReady = false
         titleReady = false
         contentReady = false
-        allowsInteraction = false
+        allowsInteraction = true
         let fade: Double = full ? 0.35 : 0.2
         withAnimation(.easeOut(duration: fade)) {
             sealReady = true
             titleReady = true
             contentReady = true
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + fade) {
-            self.allowsInteraction = true
         }
         if full { CultivationOnboardingFlags.recordFullEntrance() }
     }
@@ -86,6 +83,7 @@ public final class CultivationEntranceController: ObservableObject {
         sealReady = false
         titleReady = false
         contentReady = false
+        // 印玺出现即可点主 CTA，不必等内容淡入完
         allowsInteraction = false
 
         // 0–180ms：内容透明
@@ -93,6 +91,7 @@ public final class CultivationEntranceController: ObservableObject {
             withAnimation(.easeOut(duration: 0.34)) {
                 self.sealReady = true
             }
+            self.allowsInteraction = true
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.40) {
             withAnimation(.easeOut(duration: 0.30)) {
@@ -103,8 +102,6 @@ public final class CultivationEntranceController: ObservableObject {
             withAnimation(.easeOut(duration: 0.30)) {
                 self.contentReady = true
             }
-            // 内容可见即可点，避免 Watch 上「看得到沟通灵脉却点不了」
-            self.allowsInteraction = true
         }
     }
 
@@ -112,14 +109,11 @@ public final class CultivationEntranceController: ObservableObject {
         sealReady = false
         titleReady = false
         contentReady = false
-        allowsInteraction = false
+        allowsInteraction = true
         withAnimation(.easeOut(duration: 0.2)) {
             sealReady = true
             titleReady = true
             contentReady = true
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-            self.allowsInteraction = true
         }
     }
 }

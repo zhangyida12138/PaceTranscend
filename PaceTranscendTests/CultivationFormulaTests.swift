@@ -76,6 +76,25 @@ final class CultivationSpiritFormulasTests: XCTestCase {
         XCTAssertEqual(CultivationSpiritFormulas.outdoorBlessingMultiplier(hasOutdoorWorkout: true), 2.0)
         XCTAssertEqual(CultivationSpiritFormulas.outdoorBlessingMultiplier(hasOutdoorWorkout: false), 1.0)
     }
+
+    func testVO2ImprovementSpirit() {
+        XCTAssertEqual(CultivationSpiritFormulas.vo2ImprovementSpirit(current: nil, creditedPeak: 40), 0)
+        XCTAssertEqual(CultivationSpiritFormulas.vo2ImprovementSpirit(current: 41, creditedPeak: 0), 0)
+        XCTAssertEqual(CultivationSpiritFormulas.vo2ImprovementSpirit(current: 40, creditedPeak: 40), 0)
+        XCTAssertEqual(CultivationSpiritFormulas.vo2ImprovementSpirit(current: 40.04, creditedPeak: 40), 0)
+        XCTAssertEqual(
+            CultivationSpiritFormulas.vo2ImprovementSpirit(current: 41.0, creditedPeak: 40),
+            150,
+            accuracy: 0.001
+        )
+        XCTAssertEqual(CultivationSpiritFormulas.vo2FirstSightSpirit, 80, accuracy: 0.001)
+    }
+
+    func testNascentSoulVO2Multiplier() {
+        XCTAssertEqual(CultivationSpiritFormulas.nascentSoulVO2Multiplier(majorLevel: 5, hasVO2Reading: true), 1.0)
+        XCTAssertEqual(CultivationSpiritFormulas.nascentSoulVO2Multiplier(majorLevel: 6, hasVO2Reading: false), 1.0)
+        XCTAssertEqual(CultivationSpiritFormulas.nascentSoulVO2Multiplier(majorLevel: 6, hasVO2Reading: true), 1.25)
+    }
 }
 
 final class CultivationCurveTests: XCTestCase {

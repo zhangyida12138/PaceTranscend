@@ -66,7 +66,7 @@
 | 渡劫规则 | `CultivationTribulationRules.swift` + `TribulationChallenge.swift` | 纯规则与目录 |
 | 留存规则 | `CultivationRetentionRules.swift` | 连修 / 断修阈值 |
 | 日指标 DTO | `CultivationDayMetrics.swift` | 无 HealthKit |
-| 存档 | `CultivationLocalStore` / `CultivationPersistence` | App Group JSON |
+| 存档 | `CultivationLocalStore` / `CultivationPersistence` | App Group JSON；`updatedAt` 供伴侣 LWW |
 | 文案常量 | `CultivationCopy.swift` | 跨域文案，避免 Weather→Health |
 | 会话事件 | `CultivationSessionEvents.swift` | Notification 名 |
 
@@ -80,10 +80,17 @@
 
 1. **`CultivationAppWiring.installDefaultFeatureBridges()`**  
    - 将 `Sync.onMetricsApplied` 接到 `AdventureCoordinator`  
+   - 激活 `CultivationCompanionSync`，并将 `LocalStore.onDidSave` 接到伴侣推送  
    - **禁止** 在 Health 内 `import` / 直接调用 Adventure  
 2. **`CultivationHomeBootstrap`**  
    - iPhone / Watch 共用前台启动与 `scenePhase == .active` 刷新  
-   - 入口 View 只传 `Options.iPhone` / `.watch`
+   - 入口 View 只传 `Options.iPhone` / `.watch`  
+   - 前台先 `reconcileWithCompanion()`，再本地健康结算（无配对手表时 no-op）  
+3. **`CultivationCompanionSync`**  
+   - WatchConnectivity；有表双向推送完整修为 Snapshot  
+   - 冲突：境界/灵力更高者优先；同进度再按 `updatedAt` LWW；本机更高时回推  
+   - 有表时 iPhone 不把 HealthKit 写入 Store（手表结算后同步）；无表手机独立结算  
+   - Core 不依赖 WatchConnectivity；Complications **不编译**本文件  
 
 ---
 

@@ -102,6 +102,7 @@ public enum CultivationUserFacingMessage {
         case .refining: return "正在洗髓炼体"
         case .continuousCultivation: return "连续闭合圆环，修为精进"
         case .breakWarning: return "多日未动圆环，再断一日或将掉境"
+        case .nascentBreath: return "心肺耐力（VO2 Max）提升可转化为元神吐纳灵力"
         }
     }
 }

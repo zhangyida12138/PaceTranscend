@@ -62,17 +62,13 @@ public struct RetreatSessionView: View {
                         Task { await retreat.startRetreat() }
                     } label: {
                         Text("开始闭关")
-                            .font(.headline)
-                            .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(store.majorRealm.primary)
-                    .controlSize(.large)
+                    .buttonStyle(CultivationPrimaryButtonStyle(accent: store.majorRealm.primary))
                 }
             }
             .padding(.horizontal)
             .padding(.vertical, 12)
-            .background(.bar)
+            .background(CultivationChrome.ink.opacity(0.92))
         }
         #else
         ScrollView {
@@ -87,11 +83,12 @@ public struct RetreatSessionView: View {
                 if retreat.phase == .preparing {
                     ProgressView("开阵中…")
                 } else {
-                    Button("开始闭关") {
+                    Button {
                         Task { await retreat.startRetreat() }
+                    } label: {
+                        Text("开始闭关")
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(store.majorRealm.primary)
+                    .buttonStyle(CultivationPrimaryButtonStyle(accent: store.majorRealm.primary, compact: true))
                 }
             }
             .padding()
@@ -119,11 +116,20 @@ public struct RetreatSessionView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .contentShape(Rectangle())
                     .background(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        RoundedRectangle(cornerRadius: CultivationChrome.insetCorner, style: .continuous)
                             .fill(retreat.selectedActivity == kind
-                                  ? store.majorRealm.primary.opacity(0.12)
-                                  : Color.primary.opacity(0.04))
+                                  ? store.majorRealm.primary.opacity(0.14)
+                                  : Color.white.opacity(0.05))
                     )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: CultivationChrome.insetCorner, style: .continuous)
+                            .strokeBorder(
+                                retreat.selectedActivity == kind
+                                    ? CultivationChrome.gold.opacity(0.55)
+                                    : CultivationChrome.gold.opacity(0.2),
+                                lineWidth: 1
+                            )
+                    }
                 }
                 .buttonStyle(.plain)
             }

@@ -13,7 +13,8 @@ public enum HealthKitCultivationService {
             .restingHeartRate,
             .heartRate,
             .heartRateVariabilitySDNN,
-            .distanceWalkingRunning
+            .distanceWalkingRunning,
+            .vo2Max
         ]
         for id in quantityIDs {
             if let t = HKObjectType.quantityType(forIdentifier: id) {
@@ -74,6 +75,11 @@ public enum HealthKitCultivationService {
             return try await anyRingClosed(on: y, calendar: calendar, healthStore: healthStore)
         }()
         async let outdoor = hasOutdoorWorkout(since: startOfDay, healthStore: healthStore)
+        async let vo2 = HealthKitAsyncQueries.latestQuantity(
+            .vo2Max,
+            unit: HKUnit(from: "ml/kg*min"),
+            healthStore: healthStore
+        )
 
         let sleepResult = try await sleep
         let exerciseMinutes = try await exercise
@@ -92,7 +98,8 @@ public enum HealthKitCultivationService {
             anyRingClosedYesterday: try await ringsYesterday,
             hrvSDNN: try await hrv,
             hasOutdoorWorkoutToday: try await outdoor,
-            standHoursToday: try await standToday
+            standHoursToday: try await standToday,
+            vo2Max: try await vo2
         )
     }
 

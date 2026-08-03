@@ -22,6 +22,8 @@ public struct CultivationDayMetrics: Sendable, Equatable {
     /// 今日有户外体能训练（洞天福地代理，无需 GPS）。
     public var hasOutdoorWorkoutToday: Bool
     public var standHoursToday: Double
+    /// 最新 VO2 Max（ml/(kg·min)）；元神吐纳玩法。
+    public var vo2Max: Double?
 
     public init(
         activeKcal: Double = 0,
@@ -37,7 +39,8 @@ public struct CultivationDayMetrics: Sendable, Equatable {
         anyRingClosedYesterday: Bool = false,
         hrvSDNN: Double? = nil,
         hasOutdoorWorkoutToday: Bool = false,
-        standHoursToday: Double = 0
+        standHoursToday: Double = 0,
+        vo2Max: Double? = nil
     ) {
         self.activeKcal = activeKcal
         self.exerciseMinutes = exerciseMinutes
@@ -53,5 +56,6 @@ public struct CultivationDayMetrics: Sendable, Equatable {
         self.hrvSDNN = hrvSDNN
         self.hasOutdoorWorkoutToday = hasOutdoorWorkoutToday
         self.standHoursToday = standHoursToday
+        self.vo2Max = vo2Max
     }
 }

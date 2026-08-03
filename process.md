@@ -71,6 +71,34 @@
 
 ## 变更记录
 
+### 2026-08-04 — 首屏加速 + 启动链整理
+- Bootstrap：伴侣 / Health / 天气并行；通知延后；冷启动防抖；心跳延后 3s。
+- 去掉 iPhone 300ms sleep；入场 ~180ms 可点；天气粒子待内容就绪。
+- iPhone 法相后台降采样；WC 激活仅吞 context，完整对齐交给 bootstrap。
+
+### 2026-08-03 — 同步硬伤纠偏 + 手表法相可读
+- 撤销「有表时手机停写 HK」：同步失败时会永久分叉。
+- CompanionSync：Data+JSON 双载荷、诊断条、前台心跳、进度优先合并。
+- 手表法相改为上半身 `scaledToFill`；去掉厚玉简标题壳。
+
+### 2026-08-03 — 十二境法相 + UI 打磨
+- 十二大境界各一立绘；小境界只改印玺角标。
+- Hero 印玺加大、Watch 立绘瘦身；待劫上主屏；去双卡外层玉简嵌套。
+- Onboarding 品牌屏加法相锚点；进度条图例；语义色 token；闭关主钮接入 Chrome。
+
+### 2026-08-03 — 法相进化 + VO2 元神吐纳
+- 首页英雄区接入法相 Asset；VO2 Max 结算与「元神吐纳」标签。
+
+### 2026-08-03 — 双端同步纠偏（进度优先 + 有表 HK 单端结算）
+- 冲突改为：修为更高优先，同进度再 LWW；本机更高则回推。
+- 有配对手表时手机不再 `applyHealthMetrics` 写存档，避免双端重复积分互盖。
+- Bootstrap 先 `reconcileWithCompanion` 再健康结算。
+
+### 2026-08-03 — WatchConnectivity 双端修为同步
+- `CultivationCompanionSync`：有配对手表时双向推送 Snapshot；无表 no-op。
+- `CultivationLocalStore`：`updatedAt`；`export` / `applyImported`；`onDidSave` 钩子。
+- 表盘仍读手表 App Group。
+
 ### 2026-07-30 — 架构整理（可维护性）
 
 - 新增 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)：Core / UI / Health / Weather / Features / Composition 依赖铁律。  

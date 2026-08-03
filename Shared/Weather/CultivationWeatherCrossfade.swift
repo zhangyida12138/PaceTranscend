@@ -4,25 +4,32 @@ import SwiftUI
 public struct CultivationWeatherCrossfadeBackdrop: View {
     let kind: WeatherBackdropKind
     var accent: Color = Color(red: 0.55, green: 0.92, blue: 0.78)
+    /// 冷启动首帧可关粒子动画，减轻 GPU。
+    var animate: Bool = true
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var displayed: WeatherBackdropKind
     @State private var previous: WeatherBackdropKind?
     @State private var incomingOpacity: Double = 1
 
-    public init(kind: WeatherBackdropKind, accent: Color = Color(red: 0.55, green: 0.92, blue: 0.78)) {
+    public init(
+        kind: WeatherBackdropKind,
+        accent: Color = Color(red: 0.55, green: 0.92, blue: 0.78),
+        animate: Bool = true
+    ) {
         self.kind = kind
         self.accent = accent
+        self.animate = animate
         _displayed = State(initialValue: kind)
     }
 
     public var body: some View {
         ZStack {
             if let previous {
-                CultivationWeatherBackdrop(kind: previous, accent: accent)
+                CultivationWeatherBackdrop(kind: previous, accent: accent, animate: animate)
                     .opacity(1 - incomingOpacity)
             }
-            CultivationWeatherBackdrop(kind: displayed, accent: accent)
+            CultivationWeatherBackdrop(kind: displayed, accent: accent, animate: animate)
                 .opacity(incomingOpacity)
         }
         .onChange(of: kind) { _, newKind in

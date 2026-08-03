@@ -4,23 +4,35 @@ import SwiftUI
 public struct CultivationWeatherBackdrop: View {
     let kind: WeatherBackdropKind
     var accent: Color = Color(red: 0.55, green: 0.92, blue: 0.78)
+    var animate: Bool = true
 
     private var isPreview: Bool {
         ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
     }
 
-    public init(kind: WeatherBackdropKind, accent: Color = Color(red: 0.55, green: 0.92, blue: 0.78)) {
+    private var timelinePaused: Bool {
+        isPreview || !animate
+    }
+
+    public init(
+        kind: WeatherBackdropKind,
+        accent: Color = Color(red: 0.55, green: 0.92, blue: 0.78),
+        animate: Bool = true
+    ) {
         self.kind = kind
         self.accent = accent
+        self.animate = animate
     }
 
     public var body: some View {
-        TimelineView(.animation(minimumInterval: isPreview ? 1 : 1.0 / 24.0, paused: isPreview)) { timeline in
-            let t = isPreview ? 0.0 : timeline.date.timeIntervalSinceReferenceDate
+        TimelineView(.animation(minimumInterval: isPreview ? 1 : 1.0 / 24.0, paused: timelinePaused)) { timeline in
+            let t = timelinePaused ? 0.0 : timeline.date.timeIntervalSinceReferenceDate
             ZStack {
                 baseGradient
                 atmosphericWash(time: t)
-                particles(time: t)
+                if animate {
+                    particles(time: t)
+                }
                 readingScrim
             }
         }
