@@ -1,4 +1,7 @@
 import XCTest
+#if SWIFT_PACKAGE
+@testable import CultivationCore
+#endif
 
 final class CultivationSpiritFormulasTests: XCTestCase {
     func testRawActiveSpiritFromKcalStepsExercise() {
@@ -218,5 +221,37 @@ final class CultivationDayBoundaryTests: XCTestCase {
         let once = CultivationSpiritFormulas.dailyBaseSpirit(majorLevel: 3, minorLevel: 2)
         XCTAssertEqual(once, CultivationSpiritFormulas.dailyBaseSpirit(majorLevel: 3, minorLevel: 2), accuracy: 0.001)
         XCTAssertGreaterThan(once, 300)
+    }
+}
+
+final class ActivitySettlementTests: XCTestCase {
+    func testPartialThousandsAccumulate() {
+        var credited = ActiveSpiritInputs(activeKcal: 0, exerciseMinutes: 0, steps: 0)
+        for (steps, expected) in [(600, 0), (1000, 20), (1999, 0), (3000, 40), (3000, 0)] {
+            let sample = ActiveSpiritInputs(activeKcal: 0, exerciseMinutes: 0, steps: Double(steps))
+            XCTAssertEqual(CultivationSpiritFormulas.settleActivity(sample, credited: &credited), Double(expected))
+        }
+    }
+
+    func testTemporaryRollbackDoesNotRecreditRetreat() {
+        var credited = ActiveSpiritInputs(activeKcal: 100, exerciseMinutes: 14, steps: 1500)
+        let stale = ActiveSpiritInputs(activeKcal: 50, exerciseMinutes: 10, steps: 900)
+        XCTAssertEqual(CultivationSpiritFormulas.settleActivity(stale, credited: &credited), 0)
+        let fresh = ActiveSpiritInputs(activeKcal: 110, exerciseMinutes: 15, steps: 2000)
+        XCTAssertEqual(CultivationSpiritFormulas.settleActivity(fresh, credited: &credited), 35)
+        XCTAssertEqual(credited, fresh)
+    }
+
+    func testSyncFrequencyDoesNotChangeRawReward() {
+        for interval in [1, 7, 53, 120] {
+            var credited = ActiveSpiritInputs(activeKcal: 0, exerciseMinutes: 0, steps: 0)
+            var total = 0.0
+            for i in stride(from: 0, to: 120, by: interval) {
+                let t = Double(min(i + interval, 120))
+                let sample = ActiveSpiritInputs(activeKcal: t * 2, exerciseMinutes: t / 3, steps: t * 97)
+                total += CultivationSpiritFormulas.settleActivity(sample, credited: &credited)
+            }
+            XCTAssertEqual(total, 660, accuracy: 0.001)
+        }
     }
 }

@@ -27,14 +27,18 @@
 ## 已实现能力
 
 - HealthKit → 灵力（千卡 / 步数 / 锻炼）+ 睡眠 / RHR 心境 + 体质倍率 + HRV 渡劫加成  
-- 深度睡眠「感悟」、熬夜 / 久坐 / 断修；状态标签；双色进度条  
-- 八重雷劫、闭关修炼（手表 Live Workout）、表盘 Complications  
+- 深度睡眠「感悟」、熬夜 / 久坐 / 断修；可点按的状态说明、下一境目标与收益明细
+- 十一重雷劫、闭关修炼（手表 Live Workout）、表盘 Complications
 - 本周奇遇 + 周调度通知；iOS `BGAppRefresh`  
 - 天气异象背景（定位可选）；玉简 UI / 洞府首页布局  
 
 **还缺什么？** 见 [docs/STATUS.md](docs/STATUS.md)（签名上架、单测、VO2、多语言等）。
 
 ---
+
+## 本地验证
+
+在含有 `Package.swift` 的目录用 Swift 5.9 或更高版本运行 `swift test`。测试覆盖灵力公式、分段同步、境界曲线、连修和渡劫规则。应用构建仍使用 `PaceTranscend.xcodeproj`。
 
 ## 工程结构（Shared）
 

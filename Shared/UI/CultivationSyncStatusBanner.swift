@@ -1,8 +1,10 @@
 import SwiftUI
 
-/// 双端同步状态条：始终可见，便于真机排查配对/伴侣/可达问题。
+/// 双端连接状态与按需展开的配对诊断。
 public struct CultivationSyncStatusBanner: View {
     @ObservedObject private var companion = CultivationCompanionSync.shared
+    @State private var detailsVisible = false
+    @State private var reconciling = false
     var compact: Bool = false
 
     public init(compact: Bool = false) {
@@ -11,25 +13,37 @@ public struct CultivationSyncStatusBanner: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: compact ? 4 : 6) {
-            HStack(spacing: 6) {
-                Circle()
-                    .fill(companion.companionLinkHealthy ? CultivationChrome.mentalBoost : Color.orange)
-                    .frame(width: 6, height: 6)
-                Text(companion.companionLinkHealthy ? "双端已连通" : "双端未连通")
-                    .font(compact ? .caption2.weight(.semibold) : .caption.weight(.semibold))
-                    .foregroundStyle(CultivationChrome.solidLabel.opacity(0.92))
-                Spacer(minLength: 0)
-                Button("同步") {
-                    Task { await CultivationCompanionSync.shared.reconcileWithCompanion() }
+            Button {
+                detailsVisible.toggle()
+            } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: companion.companionLinkHealthy ? "checkmark.circle" : "circle.dashed")
+                        .foregroundStyle(companion.companionLinkHealthy ? CultivationChrome.mentalBoost : Color.orange)
+                    Text(companion.companionLinkHealthy ? "双端已连通" : "双端未连通")
+                    Spacer(minLength: 0)
+                    Image(systemName: detailsVisible ? "chevron.up" : "chevron.down")
                 }
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(CultivationChrome.gold)
-                .buttonStyle(.plain)
+                .font(compact ? .caption2 : .subheadline)
+                .frame(minHeight: compact ? 32 : 44)
+                .contentShape(Rectangle())
             }
-            Text(companion.diagnosticLine)
-                .font(.system(size: compact ? 9 : 11, weight: .regular, design: .monospaced))
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+            .buttonStyle(.plain)
+            .accessibilityValue(detailsVisible ? "已展开" : "已折叠")
+            if detailsVisible {
+                Text(companion.diagnosticLine)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button(reconciling ? "同步中…" : "同步修为") {
+                    reconciling = true
+                    Task {
+                        await companion.reconcileWithCompanion()
+                        reconciling = false
+                    }
+                }
+                .disabled(reconciling)
+                .buttonStyle(CultivationSecondaryButtonStyle(accent: CultivationChrome.gold))
+            }
         }
         .padding(.horizontal, compact ? 8 : 12)
         .padding(.vertical, compact ? 6 : 8)

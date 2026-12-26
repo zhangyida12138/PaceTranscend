@@ -19,6 +19,7 @@ public enum CultivationPersistence {
     }
 
     public static func stateFileURL() -> URL? {
+        #if canImport(Darwin)
         if let container = FileManager.default.containerURL(
             forSecurityApplicationGroupIdentifier: appGroupIdentifier
         ) {
@@ -26,6 +27,7 @@ public enum CultivationPersistence {
                 .appendingPathComponent("Library/Application Support", isDirectory: true)
                 .appendingPathComponent(stateFileName, isDirectory: false)
         }
+        #endif
         #if os(iOS)
         return FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first?
             .appendingPathComponent(stateFileName)

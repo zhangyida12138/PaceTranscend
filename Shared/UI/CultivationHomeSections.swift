@@ -11,6 +11,7 @@ public struct CultivationHomeHeroView: View {
     let showMist: Bool
     var omenTitle: String? = nil
     var statusTags: [CultivationStatusTag] = []
+    @State private var selectedTag: CultivationStatusTag?
     var showDebuffReasons: Bool = false
     var entrance: CultivationEntranceController? = nil
     var reduceMotion: Bool = false
@@ -42,7 +43,7 @@ public struct CultivationHomeHeroView: View {
         // 表上裁上半身（顶对齐），高度略增以容纳头肩
         124
         #else
-        sealSize * 2.55
+        sealSize * 2.05
         #endif
     }
 
@@ -97,31 +98,21 @@ public struct CultivationHomeHeroView: View {
                 .accessibilityHidden(true)
             }
             .frame(maxWidth: .infinity)
-            .accessibilityLabel("\(major.title)，\(minor.title)，法相")
+            .accessibilityHidden(true)
             .modifier(OptionalEntranceSeal(entrance: entrance, reduceMotion: reduceMotion))
 
-            VStack(spacing: 2) {
-                Text(major.title)
+            VStack(spacing: 4) {
+                Text("\(major.title) · \(minor.title)")
                     .cultivationDisplayFont(sealSize > 80 ? .title2 : .headline, weight: .semibold)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
-                Text(minor.title)
-                    .font(sealSize > 80 ? .subheadline : .caption2)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity)
+                    .foregroundStyle(CultivationChrome.solidLabel)
                 if let omenTitle {
                     Text(omenTitle)
-                        .font(.caption2)
-                        .foregroundStyle(CultivationChrome.gold.opacity(0.85))
-                        .lineLimit(1)
+                        .font(.caption)
+                        .foregroundStyle(CultivationChrome.gold)
                 }
             }
-            #if os(watchOS)
-            .padding(.horizontal, 4)
-            #else
-            .cultivationHeroCaptionChrome()
-            #endif
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
             .accessibilityElement(children: .combine)
             .modifier(OptionalEntranceTitle(entrance: entrance, reduceMotion: reduceMotion))
 
@@ -133,6 +124,13 @@ public struct CultivationHomeHeroView: View {
                         }
                     }
                     .frame(maxWidth: .infinity)
+                }
+                if let selectedTag, statusTags.contains(selectedTag),
+                   let reason = CultivationUserFacingMessage.debuffReason(for: selectedTag) {
+                    Text(reason)
+                        .font(.footnote)
+                        .foregroundStyle(CultivationChrome.solidLabel)
+                        .multilineTextAlignment(.center)
                 }
             }
         }
@@ -149,8 +147,14 @@ public struct CultivationHomeHeroView: View {
             .overlay(Capsule().strokeBorder(CultivationChrome.gold.opacity(0.4), lineWidth: 1))
 
         if showDebuffReasons, let reason = CultivationUserFacingMessage.debuffReason(for: tag) {
-            chip.accessibilityHint(reason)
-                .help(reason)
+            Button {
+                selectedTag = selectedTag == tag ? nil : tag
+            } label: {
+                chip.frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(reason)
+            .accessibilityValue(selectedTag == tag ? "已展开" : "已折叠")
         } else {
             chip
         }
@@ -186,6 +190,7 @@ private struct OptionalEntranceTitle: ViewModifier {
 }
 
 /// 玉简：灵力修为进度。
+#if os(iOS)
 public struct CultivationSpiritProgressCard: View {
     @ObservedObject var store: CultivationLocalStore
     var accent: Color
@@ -195,82 +200,124 @@ public struct CultivationSpiritProgressCard: View {
         self.accent = accent
     }
 
-    public var body: some View {
-        let need = store.expRequiredNow()
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("灵力修为")
-                    .cultivationDisplayFont(.subheadline, weight: .medium)
-                Spacer()
-                Text("\(Int(store.experience)) / \(Int(need))")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.secondary)
-            }
-            DualToneProgressView(
-                progress: store.progressUnit,
-                activeFraction: store.todayActiveSpiritFraction,
-                activeTint: accent,
-                sleepTint: CultivationChrome.qiSleep
-            )
-            HStack(spacing: 12) {
-                legendDot(color: accent, title: "摄气")
-                legendDot(color: CultivationChrome.qiSleep, title: "心境")
-                Spacer(minLength: 0)
-            }
-            HStack {
-                Label("摄气", systemImage: "wind")
-                    .font(.caption2)
-                    .foregroundStyle(accent)
-                Spacer()
-                Label("心境 ×\(String(format: "%.1f", store.mentalMultiplier))", systemImage: "moon.stars")
-                    .font(.caption2)
-                    .foregroundStyle(CultivationChrome.mentalBoost)
-            }
-            HStack {
-                Label("日修 \(Int(CultivationSpiritFormulas.dailyBaseSpirit(majorLevel: store.major, minorLevel: store.minor)))", systemImage: "leaf")
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Label("体质 ×\(String(format: "%.2f", store.constitutionMultiplier))", systemImage: "drop.fill")
-                    .font(.caption2)
-                    .foregroundStyle(CultivationChrome.constitution)
-            }
-            if store.awaitingTribulation {
-                Text("圆满待劫：需渡雷劫方可突破。")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                if store.tribulationCarrySpirit > 0 {
-                    Text("待劫积蓄 \(Int(store.tribulationCarrySpirit))")
-                        .font(.caption2)
-                        .foregroundStyle(accent)
-                }
-            }
-            if store.consecutiveRingDays >= 3 {
-                Text("连修 \(store.consecutiveRingDays) 日")
-                    .font(.caption2)
-                    .foregroundStyle(CultivationChrome.mentalBoost)
-            }
-            if let msg = store.lastRetentionMessage {
-                Text(msg)
-                    .font(.caption2)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .cultivationInsetCard()
-    }
+    @State private var expanded = false
 
-    private func legendDot(color: Color, title: String) -> some View {
-        HStack(spacing: 4) {
-            Circle()
-                .fill(color)
-                .frame(width: 6, height: 6)
-            Text(title)
-                .font(.caption2)
-                .foregroundStyle(.secondary)
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text("灵力修为")
+                    .cultivationDisplayFont(.headline, weight: .medium)
+                Spacer()
+                Text(store.spiritScore)
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.secondary)
+            }
+            ProgressView(value: store.progressUnit)
+                .tint(accent)
+                .accessibilityLabel("当前境界进度")
+            Text(store.nextRealmHint)
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(CultivationChrome.mentalBoost)
+            if store.breakCultivationWarning {
+                Label("断修预警 · 今日闭合任一圆环可续修", systemImage: "exclamationmark.triangle")
+                    .font(.caption)
+                    .foregroundStyle(.orange)
+            }
+            Divider()
+            DisclosureGroup(isExpanded: $expanded) {
+                VStack(spacing: 10) {
+                    LabeledContent("心境倍率", value: String(format: "×%.2f", store.mentalMultiplier))
+                    LabeledContent("体质倍率", value: String(format: "×%.2f", store.constitutionMultiplier))
+                    if store.spiritGainPenalty < 1 {
+                        LabeledContent("心魔影响", value: String(format: "×%.2f", store.spiritGainPenalty))
+                    }
+                    if store.hasMeridianBlock {
+                        LabeledContent("经脉阻滞 · 活动收益", value: "×0.90")
+                    }
+                    Text("每 1 千卡活动能量、1 分钟锻炼、累计满 1000 步，分别获得 1、5、20 点基础灵力。")
+                        .foregroundStyle(.secondary)
+                    if let tier = CultivationRetentionRules.streakMilestones.first(where: { $0.days > store.consecutiveRingDays }) {
+                        Text("每日闭合任一圆环，连修 \(tier.days) 日可获当前小境所需灵力的 \(Int(tier.progressFraction * 100))%。")
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .font(.footnote)
+                .padding(.vertical, 8)
+            } label: {
+                Text("连修 \(store.consecutiveRingDays) 日 · 收益说明")
+                    .font(.subheadline)
+                    .frame(minHeight: 40)
+            }
+            .tint(CultivationChrome.gold)
         }
+        .cultivationContentShell(mist: accent, major: store.majorRealm)
     }
 }
 
+#endif
+
+extension CultivationLocalStore {
+    var spiritScore: String {
+        let goal = Int(ceil(expRequiredNow()))
+        let remaining = Int(ceil(max(0, expRequiredNow() - experience)))
+        return "\(awaitingTribulation ? goal : goal - remaining) / \(goal)"
+    }
+
+    var nextRealmHint: String {
+        if awaitingTribulation {
+            return "待渡劫 · 已积蓄 \(Int(tribulationCarrySpirit)) 灵力"
+        }
+        let remaining = Int(ceil(max(0, expRequiredNow() - experience)))
+        if major == CultivationCurve.maxMajor && minor == CultivationCurve.maxMinor && remaining == 0 {
+            return "证道成仙 · 功德圆满"
+        }
+        let target = MinorRealmStage(rawValue: minor + 1)?.title
+            ?? (major == CultivationCurve.maxMajor ? "证道圆满" : "渡劫")
+        return "距\(target)还差 \(remaining) 灵力"
+    }
+}
+
+/// 两端共用读数与计量单位，手表以紧凑列表展示。
+struct CultivationDailyReadings: View {
+    let metrics: CultivationDayMetrics
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            #if os(iOS)
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
+            layout {
+                metric("步数", "figure.walk", metrics.steps, "步")
+                metric("活动", "flame", metrics.activeKcal, "千卡")
+                metric("锻炼", "timer", metrics.exerciseMinutes, "分钟")
+            }
+            Divider()
+            #else
+            LabeledContent("步数", value: "\(Int(metrics.steps)) 步")
+            LabeledContent("活动", value: "\(Int(metrics.activeKcal)) 千卡")
+            LabeledContent("锻炼", value: "\(Int(metrics.exerciseMinutes)) 分钟")
+            #endif
+            if let hours = metrics.lastNightSleepHours {
+                LabeledContent("昨夜睡眠", value: String(format: "%.1f 小时", hours))
+            }
+            if let vo2 = metrics.vo2Max {
+                LabeledContent("VO₂ Max", value: String(format: "%.1f", vo2))
+            }
+        }
+        .font(.caption.monospacedDigit())
+    }
+
+    private func metric(_ title: String, _ icon: String, _ value: Double, _ unit: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label(title, systemImage: icon).foregroundStyle(CultivationChrome.gold)
+            Text("\(Int(value)) \(unit)").font(.subheadline.weight(.semibold).monospacedDigit())
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+#if os(iOS)
 /// 今日气机：HealthKit 授权与摘要（「沟通灵脉」= 授权读取健康数据以转化修为）。
 public struct CultivationQiPulseCard: View {
     @ObservedObject var store: CultivationLocalStore
@@ -295,34 +342,34 @@ public struct CultivationQiPulseCard: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("今日气机")
-                .cultivationDisplayFont(.subheadline, weight: .medium)
-
+            HStack {
+                Text("今日气机")
+                    .cultivationDisplayFont(.headline, weight: .medium)
+                Spacer()
+                if sync.isSyncing || sync.isRequestingHealthAccess {
+                    ProgressView().accessibilityLabel("正在同步健康数据")
+                } else if sync.healthAuthorized {
+                    Button {
+                        Task { await sync.syncTodayFromHealthKit() }
+                    } label: {
+                        Label("刷新", systemImage: "arrow.clockwise").frame(minHeight: 44)
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(CultivationChrome.gold)
+                }
+            }
+            if sync.healthAuthorized, let metrics = sync.todayMetrics {
+                CultivationDailyReadings(metrics: metrics)
+            } else if !sync.healthAuthorized && !sync.isRequestingHealthAccess {
+                healthDeniedBlock
+            } else if !sync.isSyncing && !sync.isRequestingHealthAccess && sync.lastSyncMessage == nil {
+                Text("暂无今日数据，轻点刷新以读取健康记录。").font(.footnote)
+            }
             if let msg = sync.lastSyncMessage {
                 Text(msg)
-                    .font(.caption)
+                    .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            if sync.isSyncing {
-                ProgressView("感应天地灵气…")
-            } else if !sync.healthAuthorized {
-                healthDeniedBlock
-            } else if let m = sync.todayMetrics {
-                Text(String(format: "摄气 %.0f · 步履 %.0f · 运功 %.0f 息", m.activeKcal, m.steps, m.exerciseMinutes))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                if let sleep = m.lastNightSleepHours {
-                    Text(String(format: "昨夜入定 %.1f 时辰", sleep))
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                }
-                if let vo2 = m.vo2Max {
-                    Text(String(format: "元神吐纳 VO₂ Max %.1f", vo2))
-                        .font(.caption2)
-                        .foregroundStyle(CultivationChrome.gold.opacity(0.9))
-                }
             }
 
             if let locationOmen {
@@ -332,7 +379,7 @@ public struct CultivationQiPulseCard: View {
             }
 
             if showDebugTools {
-                debugTools
+                DisclosureGroup("测试阵法") { debugTools }
             }
         }
         .cultivationInsetCard()
@@ -376,7 +423,7 @@ public struct CultivationQiPulseCard: View {
                 }
                 .buttonStyle(CultivationSecondaryButtonStyle(accent: accent))
 
-                Text("读取步数、活动与睡眠，转化为灵力与体质倍率。数据仅存本机。")
+                Text("读取步数、活动与睡眠，转化为灵力与体质倍率。修为可在配对设备间同步。")
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
             }
@@ -397,10 +444,6 @@ public struct CultivationQiPulseCard: View {
 
     private var debugTools: some View {
         VStack(spacing: 8) {
-            Text("测试阵法")
-                .font(.caption2)
-                .foregroundStyle(.tertiary)
-                .frame(maxWidth: .infinity, alignment: .leading)
             HStack(spacing: 10) {
                 Button("加经验 +300") { store.debugAddExperience(300) }
                     .buttonStyle(CultivationSecondaryButtonStyle(accent: accent))
@@ -428,6 +471,8 @@ public struct CultivationQiPulseCard: View {
         .padding(.top, 4)
     }
 }
+
+#endif
 
 #if os(iOS)
 /// iPhone 法相：后台降采样解码，避免首帧主线程解大 PNG。
@@ -482,8 +527,9 @@ struct CultivationFashiHeroImage: View {
             let loaded = await Task.detached(priority: .userInitiated) {
                 CultivationFashiDecoder.downsample(named: assetName, maxPixelHeight: targetHeight)
             }.value
+            guard !Task.isCancelled else { return }
             image = loaded
-            withAnimation(.easeOut(duration: 0.22)) {
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) {
                 appeared = true
             }
         }

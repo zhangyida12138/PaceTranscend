@@ -172,7 +172,6 @@ public final class CultivationSyncCoordinator: ObservableObject {
         do {
             let metrics = try await HealthKitCultivationService.fetchTodayMetrics(healthStore: healthStore)
             todayMetrics = metrics
-            rebuildStatusTags(metrics: metrics)
             onMetricsApplied?(metrics)
             NotificationCenter.default.post(
                 name: CultivationSessionEvents.healthMetricsDidApply,
@@ -180,6 +179,7 @@ public final class CultivationSyncCoordinator: ObservableObject {
             )
 
             let gained = cultivationStore.applyHealthMetrics(metrics)
+            rebuildStatusTags(metrics: metrics)
             if let retention = cultivationStore.lastRetentionMessage {
                 lastSyncMessage = retention
             } else if gained > 0 {
@@ -267,7 +267,7 @@ public final class CultivationSyncCoordinator: ObservableObject {
         if metrics.isExercisingRecently {
             tags.append(.refining)
         }
-        if cultivationStore.hasInnerDemonDebuff || metrics.sleptAfter2AM || metrics.steps < 1000 {
+        if cultivationStore.spiritGainPenalty < 1 {
             tags.append(.innerDemon)
         }
         if cultivationStore.hasMeridianBlock || metrics.sedentaryOverTwoHours {

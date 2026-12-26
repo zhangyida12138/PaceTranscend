@@ -37,11 +37,9 @@ struct WatchContentView: View {
                 inkHome
             }
         }
-        .onChange(of: hasCompletedOnboarding) { _, done in
-            if done { Task { await bootstrap() } }
-        }
         .onReceive(NotificationCenter.default.publisher(for: CultivationOnboardingFlags.didResetNotification)) { _ in
             hasCompletedOnboarding = false
+            didInitialBootstrap = false
         }
     }
 
@@ -66,16 +64,15 @@ struct WatchContentView: View {
                     }
                     #endif
 
-                    CultivationSyncStatusBanner(compact: true)
-
-                    // 双色进度 + 简短分数
                     VStack(spacing: 8) {
-                        DualToneProgressView(
-                            progress: store.progressUnit,
-                            activeFraction: store.todayActiveSpiritFraction,
-                            activeTint: accent
-                        )
-                        Text("\(Int(store.experience))/\(Int(store.expRequiredNow()))")
+                        ProgressView(value: store.progressUnit)
+                            .progressViewStyle(.linear)
+                            .tint(accent)
+                            .accessibilityLabel("当前境界进度")
+                        Text(store.nextRealmHint)
+                            .font(.caption.weight(.medium))
+                            .multilineTextAlignment(.center)
+                        Text(store.spiritScore)
                             .font(.caption2.monospacedDigit())
                             .foregroundStyle(.secondary)
 
@@ -136,22 +133,30 @@ struct WatchContentView: View {
                             }
                         }
 
-                        // 次要一行：摄气·步（可折叠）
-                        if sync.isSyncing {
-                            ProgressView()
-                        } else if let m = sync.todayMetrics {
+                        if sync.healthAuthorized {
                             Button {
                                 metricsExpanded.toggle()
                             } label: {
-                                Text(String(format: "摄气%.0f·步%.0f", m.activeKcal, m.steps))
-                                    .font(.caption2)
-                                    .foregroundStyle(.secondary)
+                                HStack {
+                                    Text("今日气机")
+                                    Spacer()
+                                    Image(systemName: metricsExpanded ? "chevron.up" : "chevron.down")
+                                }
+                                .font(.caption)
                             }
-                            .buttonStyle(.plain)
+                            .accessibilityValue(metricsExpanded ? "已展开" : "已折叠")
                             if metricsExpanded {
-                                Text("今日详情请在 iPhone 洞府查看")
-                                    .font(.caption2)
-                                    .foregroundStyle(.tertiary)
+                                if let metrics = sync.todayMetrics {
+                                    CultivationDailyReadings(metrics: metrics)
+                                }
+                                if sync.isSyncing {
+                                    ProgressView()
+                                } else {
+                                    Button("刷新健康数据") {
+                                        Task { await sync.syncTodayFromHealthKit() }
+                                    }
+                                    .font(.caption)
+                                }
                             }
                         }
 
@@ -189,6 +194,7 @@ struct WatchContentView: View {
                     }
                     .cultivationContentShell(mist: accent, major: store.majorRealm)
                     .cultivationEntranceContent(entrance)
+                    CultivationSyncStatusBanner(compact: true)
                 }
                 .padding(.horizontal, 4)
                 .padding(.vertical, 6)
@@ -251,7 +257,10 @@ struct WatchContentView: View {
     @MainActor
     private func bootstrap() async {
         #if DEBUG
-        if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" { return }
+        if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" {
+            entrance.playIfNeeded(reduceMotion: true)
+            return
+        }
         #endif
         guard hasCompletedOnboarding else { return }
         entrance.playIfNeeded(reduceMotion: reduceMotion)

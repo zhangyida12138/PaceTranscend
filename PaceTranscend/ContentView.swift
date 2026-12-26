@@ -42,20 +42,16 @@ struct ContentView: View {
                 homeStack
             }
         }
-        .onChange(of: hasCompletedOnboarding) { _, done in
-            if done {
-                Task { await onAppearBootstrap() }
-            }
-        }
         .onReceive(NotificationCenter.default.publisher(for: CultivationOnboardingFlags.didResetNotification)) { _ in
             hasCompletedOnboarding = false
+            didInitialBootstrap = false
         }
     }
 
     private var homeStack: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 20) {
+                VStack(spacing: 14) {
                     CultivationHomeHeroView(
                         major: store.majorRealm,
                         minor: store.minorStage,
@@ -68,7 +64,8 @@ struct ContentView: View {
                         reduceMotion: reduceMotion
                     )
 
-                    CultivationSyncStatusBanner()
+                    CultivationSpiritProgressCard(store: store, accent: accent)
+                        .cultivationEntranceContent(entrance)
 
                     if store.awaitingTribulation, let challenge = store.currentTribulationChallenge {
                         TribulationProgressView(
@@ -82,37 +79,24 @@ struct ContentView: View {
                         .cultivationContentShell(mist: accent, major: store.majorRealm)
                     }
 
-                    VStack(spacing: 14) {
-                        CultivationSpiritProgressCard(store: store, accent: accent)
-                        CultivationQiPulseCard(
-                            store: store,
-                            sync: sync,
-                            accent: accent,
-                            showDebugTools: {
-                                #if DEBUG
-                                true
-                                #else
-                                false
-                                #endif
-                            }(),
-                            locationOmen: nil
-                        )
-                    }
+                    if sync.healthAuthorized { retreatButton }
+
+                    CultivationQiPulseCard(
+                        store: store,
+                        sync: sync,
+                        accent: accent,
+                        showDebugTools: {
+                            #if DEBUG
+                            true
+                            #else
+                            false
+                            #endif
+                        }(),
+                        locationOmen: nil
+                    )
                     .cultivationEntranceContent(entrance)
 
-                    Button {
-                        showRetreat = true
-                    } label: {
-                        Label {
-                            Text("闭关修炼")
-                        } icon: {
-                            Image(systemName: "wind")
-                                .foregroundStyle(CultivationChrome.gold)
-                        }
-                    }
-                    .buttonStyle(CultivationPrimaryButtonStyle(accent: accent))
-                    .accessibilityHint("进入闭关修炼")
-                    .opacity(entrance.contentReady ? 1 : 0)
+                    if !sync.healthAuthorized { retreatButton }
 
                     sideHallSection
                         .opacity(entrance.contentReady ? 1 : 0)
@@ -120,6 +104,10 @@ struct ContentView: View {
                 .padding(.horizontal, 16)
                 .padding(.top, 8)
                 .padding(.bottom, 28)
+            }
+            .refreshable {
+                guard sync.healthAuthorized else { return }
+                await sync.syncTodayFromHealthKit()
             }
             .scrollContentBackground(.hidden)
             .background {
@@ -159,6 +147,7 @@ struct ContentView: View {
                 Text("将清除当前境界与灵力进度，此操作无法撤销。")
             }
         }
+        .environment(\.colorScheme, .dark)
         .task { await onAppearBootstrap() }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
@@ -183,16 +172,32 @@ struct ContentView: View {
         )
     }
 
+    private var retreatButton: some View {
+        Button {
+            showRetreat = true
+        } label: {
+            Label {
+                Text("闭关修炼")
+            } icon: {
+                Image(systemName: "wind")
+                    .foregroundStyle(CultivationChrome.gold)
+            }
+        }
+        .buttonStyle(CultivationPrimaryButtonStyle(accent: accent))
+        .accessibilityHint("进入闭关修炼")
+        .opacity(entrance.contentReady ? 1 : 0)
+    }
+
     private var sideHallSection: some View {
         VStack(spacing: 12) {
             Button {
-                withAnimation(.easeOut(duration: 0.22)) {
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) {
                     sideHallExpanded.toggle()
                     userCollapsedSideHallThisSession = !sideHallExpanded
                 }
             } label: {
                 HStack {
-                    Text("侧殿")
+                    Text(adventure.inviteVisible ? "侧殿 · 有新奇遇" : "侧殿 · 奇遇与设置")
                         .cultivationDisplayFont(.subheadline, weight: .medium)
                         .foregroundStyle(CultivationChrome.solidLabel.opacity(0.9))
                     Spacer()
@@ -202,6 +207,7 @@ struct ContentView: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 10)
+                .frame(minHeight: 44)
                 .background {
                     RoundedRectangle(cornerRadius: CultivationChrome.insetCorner, style: .continuous)
                         .fill(CultivationChrome.insetFill)
@@ -222,6 +228,7 @@ struct ContentView: View {
                             .foregroundStyle(.tertiary)
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
+                    CultivationSyncStatusBanner()
                     Button("关于步履飞升") { showAbout = true }
                         .font(.footnote)
                         .frame(maxWidth: .infinity)
@@ -229,7 +236,7 @@ struct ContentView: View {
                     Button("重开仙途", role: .destructive) { confirmReset = true }
                         .font(.footnote)
                         .frame(maxWidth: .infinity)
-                    Text("修为仅存于本机")
+                    Text("修为保存在本机，可与配对手表同步")
                         .font(.caption2)
                         .foregroundStyle(.tertiary)
                         .frame(maxWidth: .infinity)
@@ -243,7 +250,7 @@ struct ContentView: View {
         guard !userCollapsedSideHallThisSession else { return }
         let shouldExpand = store.awaitingTribulation || adventure.inviteVisible
         if sideHallExpanded != shouldExpand {
-            withAnimation(.easeOut(duration: 0.22)) {
+            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.22)) {
                 sideHallExpanded = shouldExpand
             }
         }
@@ -252,7 +259,10 @@ struct ContentView: View {
     @MainActor
     private func onAppearBootstrap() async {
         #if DEBUG
-        if isXcodePreview { return }
+        if isXcodePreview {
+            entrance.playIfNeeded(reduceMotion: true)
+            return
+        }
         #endif
         guard hasCompletedOnboarding else { return }
         applySideHallPolicy()
@@ -273,7 +283,10 @@ struct ContentView: View {
     @MainActor
     private func onBecomeActive() async {
         #if DEBUG
-        if isXcodePreview { return }
+        if isXcodePreview {
+            entrance.playIfNeeded(reduceMotion: true)
+            return
+        }
         #endif
         guard hasCompletedOnboarding else { return }
         entrance.playIfNeeded(reduceMotion: reduceMotion)

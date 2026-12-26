@@ -96,8 +96,8 @@ public enum CultivationUserFacingMessage {
         switch tag {
         case .innerDemon: return "熬夜或短睡扰心，灵力获取减半"
         case .meridianBlock: return "久坐淤堵，灵力略有损耗"
-        case .blessedRealm: return "户外历练，洞天福地加持"
-        case .clearMind: return "昨夜入定得宜，心境倍增"
+        case .blessedRealm: return "户外历练，今日同步的新增活动灵力 ×2"
+        case .clearMind: return "昨夜入定得宜，睡眠倍率 ×1.2"
         case .strongBody: return "体质充盈，日修更丰"
         case .refining: return "正在洗髓炼体"
         case .continuousCultivation: return "连续闭合圆环，修为精进"

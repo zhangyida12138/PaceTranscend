@@ -15,6 +15,24 @@ public struct ActiveSpiritInputs: Sendable, Equatable {
 }
 
 public enum CultivationSpiritFormulas: Sendable {
+    /// 以当日累计值结算。暂时回退的读数不能降低已入账的上限。
+    public static func settleActivity(_ reading: ActiveSpiritInputs, credited: inout ActiveSpiritInputs) -> Double {
+        let previous = credited
+        credited = ActiveSpiritInputs(
+            activeKcal: max(previous.activeKcal, reading.activeKcal),
+            exerciseMinutes: max(previous.exerciseMinutes, reading.exerciseMinutes),
+            steps: max(previous.steps, reading.steps)
+        )
+        // 先按累计步数取整再作差，保留上次不足千步的部分。
+        let steps = (floor(credited.steps / 1000) - floor(previous.steps / 1000)) * 1000
+        return rawActiveSpirit(from: ActiveSpiritInputs(
+            activeKcal: credited.activeKcal - previous.activeKcal,
+            exerciseMinutes: credited.exerciseMinutes - previous.exerciseMinutes,
+            steps: steps
+        ))
+    }
+
+
     /// 活动侧原始灵力（未乘心境）：100 kcal→100；10 min→50；1000 步→20。
     public static func rawActiveSpirit(from inputs: ActiveSpiritInputs) -> Double {
         let fromKcal = inputs.activeKcal

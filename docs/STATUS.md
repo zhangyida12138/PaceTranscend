@@ -14,7 +14,7 @@
 | 核心玩法（境界 / 灵力 / 渡劫 / 闭关） | ~90% | 可玩闭环已通 |
 | 健康数据映射 | ~95% | VO2 吐纳已上；完整 GPS 洞天未做 |
 | UI / 修仙气质 | ~95% | 矢量法相凡人→金光；入门 / Watch 印诀 / 壳纹 |
-| 工程架构 | ~80% | 公式单测 Target 已加；尚无 SPM / CI |
+| 工程架构 | ~80% | SwiftPM 规则测试可独立运行，尚无 CI |
 | 上架与合规 | ~55% | PrivacyInfo / 关于页已补；需人工 Signing + ASC |
 
 ---
@@ -54,7 +54,7 @@
 | ID | 项 | 状态 | 说明 |
 |----|----|------|------|
 | E1 | 单元测试 | ✅ | `PaceTranscendTests`：公式 / 曲线 / 渡劫规则 / 日界 |
-| E2 | 本地 SPM 分模块 | ⏳ | 分层已文档化（ARCHITECTURE）；仍靠 Compile Sources 勾选 |
+| E2 | 本地 SPM 分模块 | ⏳ | 已添加规则测试包，应用仍由 Xcode 管理源文件 |
 | E3 | PrivacyInfo 营养标签细化 | ✅ | 健康 / 定位 / UserDefaults；无追踪 |
 | E4 | Health / Location 拒绝后的降级引导 | ✅ | 健康设置深链；定位「异象随缘」；通知侧殿提示 |
 | E5 | Coordinator / Store 协议化 | 🔶 | Sync↔Adventure 已解耦（Wiring）；单例协议化未做 |
@@ -94,7 +94,7 @@
 ## 建议优先级
 
 1. **本周**：H1–H5 真机与签名 → H6–H7 上架材料  
-2. **上架前**：Mac 上 `xcodebuild test -scheme PaceTranscend -destination 'platform=iOS Simulator,name=iPhone 16'` 跑通单测  
+2. **上架前**：在项目根目录运行 `swift test`，另用 Xcode 构建手机和手表应用
 3. **下一迭代**：见 PRD v1.2 预告（VO2 / 法相 等）  
 4. **可选增强**：E2 SPM、E6 CI  
 
