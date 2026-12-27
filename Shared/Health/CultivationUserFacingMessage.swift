@@ -12,13 +12,13 @@ public enum CultivationUserFacingMessage {
         let code = nsError?.code ?? 0
 
         if isHealthKitConfigurationError(description: text, nsError: nsError) {
-            return "健康能力未生效：请用 Xcode 选好 Team 重新安装到真机，并确认 Signing 含 HealthKit"
+            return "此版本暂时无法连接健康，请保留存档并检查应用更新。"
         }
         if text.contains("authorization not determined")
             || text.contains("not determined")
             || (domain == "com.apple.healthkit" && code == 5)
         {
-            return "尚未沟通灵脉，请先点「沟通灵脉」授权"
+            return "请轻点「连接健康数据」完成授权"
         }
         if text.contains("authorization") && (text.contains("denied") || text.contains("not authorized"))
             || text.contains("sharingdenied")
@@ -84,7 +84,7 @@ public enum CultivationUserFacingMessage {
 
     /// Watch：健康列表尚未出现本 App 时的操作指引。
     public static let healthMissingFromHealthAppGuidance =
-        "健康里还没有本应用，说明授权窗未成功弹出。请：① Xcode 给三个 Target 选同一 Team 后删掉旧 App 重装；② 用 Scheme「PaceTranscend」装到 iPhone（会带上手表）；③ 在 iPhone 洞府点「沟通灵脉」。授权后可在 健康 › 头像 › App 找到「步履飞升」。"
+        "暂时无法连接健康，请在 iPhone 上打开步履飞升并检查健康权限。"
 
     /// 定位拒绝后的天气异象说明（转发 Core，避免 Weather 依赖 Health）。
     public static let locationDeniedOmen = CultivationCopy.locationDeniedOmen
@@ -99,7 +99,7 @@ public enum CultivationUserFacingMessage {
         case .blessedRealm: return "户外历练，今日同步的新增活动灵力 ×2"
         case .clearMind: return "昨夜入定得宜，睡眠倍率 ×1.2"
         case .strongBody: return "体质充盈，日修更丰"
-        case .refining: return "正在洗髓炼体"
+        case .refining: return "今日已记录至少一分钟锻炼"
         case .continuousCultivation: return "连续闭合圆环，修为精进"
         case .breakWarning: return "多日未动圆环，再断一日或将掉境"
         case .nascentBreath: return "心肺耐力（VO2 Max）提升可转化为元神吐纳灵力"

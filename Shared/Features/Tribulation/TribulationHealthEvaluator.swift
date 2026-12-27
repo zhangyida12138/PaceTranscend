@@ -93,14 +93,16 @@ public enum TribulationHealthEvaluator {
         calendar: Calendar
     ) async throws -> TribulationEvaluation {
         let dayStatuses = try await fetchRecentDayStatuses(
-            dayCount: requiredDays + 2,
+            dayCount: requiredDays + 1,
             thresholds: thresholds,
             requireSleepHours: requireSleepHours,
             healthStore: healthStore,
             calendar: calendar
         )
 
-        let streak = longestTrailingStreak(dayStatuses) { $0.ringsClosed && $0.sleepOK }
+        let todayDone = dayStatuses.last.map { $0.ringsClosed && $0.sleepOK } ?? false
+        let completed = todayDone ? dayStatuses : Array(dayStatuses.dropLast())
+        let streak = min(requiredDays, longestTrailingStreak(completed) { $0.ringsClosed && $0.sleepOK })
         var lines = ["连续达标：\(streak) / \(requiredDays) 天"]
         if let last = dayStatuses.last {
             lines.append("今日活动 \(Int(last.moveKcal)) 千卡 · 锻炼 \(Int(last.exerciseMinutes)) 分")
@@ -129,9 +131,10 @@ public enum TribulationHealthEvaluator {
         var results: [DayStatus] = []
         for offset in (0..<dayCount).reversed() {
             guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { continue }
-            let next = calendar.date(byAdding: .day, value: 1, to: day)!
+            try Task.checkCancellation()
+            guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { continue }
             let summary = try await HealthKitAsyncQueries.activitySummary(for: day, calendar: calendar, healthStore: healthStore)
-            let sleep = try await fetchSleepHours(onNightBefore: day, calendar: calendar, healthStore: healthStore)
+            let sleep = requireSleepHours == nil ? nil : try await fetchSleepHours(onNightBefore: day, calendar: calendar, healthStore: healthStore)
 
             let move: Double
             let exercise: Double
@@ -153,8 +156,8 @@ public enum TribulationHealthEvaluator {
                     && stand >= thresholds.standHours
             )
             let sleepOK: Bool
-            if let req = requireSleepHours, let sleep {
-                sleepOK = sleep >= req
+            if let req = requireSleepHours {
+                sleepOK = (sleep ?? 0) >= req
             } else {
                 sleepOK = true
             }
@@ -172,7 +175,8 @@ public enum TribulationHealthEvaluator {
 
     private static func ringsClosedFromActivitySummary(_ summary: HKActivitySummary) -> Bool {
         let moveGoal = summary.activeEnergyBurnedGoal.doubleValue(for: .kilocalorie())
-        guard moveGoal > 0 else { return false }
+        guard moveGoal > 0, summary.appleExerciseTimeGoal.doubleValue(for: .minute()) > 0,
+              summary.appleStandHoursGoal.doubleValue(for: .count()) > 0 else { return false }
         return summary.activeEnergyBurned.doubleValue(for: .kilocalorie()) >= moveGoal
             && summary.appleExerciseTime.doubleValue(for: .minute()) >= summary.appleExerciseTimeGoal.doubleValue(for: .minute())
             && summary.appleStandHours.doubleValue(for: .count()) >= summary.appleStandHoursGoal.doubleValue(for: .count())
@@ -183,8 +187,8 @@ public enum TribulationHealthEvaluator {
         calendar: Calendar,
         healthStore: HKHealthStore
     ) async throws -> Double? {
-        let windowStart = calendar.date(byAdding: .hour, value: -30, to: day)!
-        let windowEnd = calendar.date(byAdding: .hour, value: 6, to: day)!
+        let windowStart = calendar.date(byAdding: .hour, value: -6, to: day)!
+        let windowEnd = calendar.date(byAdding: .hour, value: 12, to: day)!
         return try await HealthKitAsyncQueries.sumSleepHours(from: windowStart, to: windowEnd, healthStore: healthStore)
     }
 
@@ -197,8 +201,12 @@ public enum TribulationHealthEvaluator {
         healthStore: HKHealthStore
     ) async throws -> TribulationEvaluation {
         let start = Date().addingTimeInterval(-HealthKitAsyncQueries.last24Hours)
-        let distanceKm = try await sumWorkoutDistanceKm(since: start, healthStore: healthStore)
-        let maxWorkoutKcal = try await maxWorkoutActiveEnergy(since: start, healthStore: healthStore)
+        let workouts = try await HealthKitAsyncQueries.workouts(since: start, healthStore: healthStore)
+        let distanceKm = try await sumWorkoutDistanceKm(since: start, healthStore: healthStore, workouts: workouts)
+        let energy = HKQuantityType(.activeEnergyBurned)
+        let maxWorkoutKcal = workouts.compactMap {
+            $0.statistics(for: energy)?.sumQuantity()?.doubleValue(for: .kilocalorie())
+        }.max() ?? 0
         let progress = max(min(1, distanceKm / km), min(1, maxWorkoutKcal / kcal))
 
         return TribulationEvaluation(
@@ -218,7 +226,9 @@ public enum TribulationHealthEvaluator {
         requiredMinutes: Double,
         healthStore: HKHealthStore
     ) async throws -> TribulationEvaluation {
-        let minutes = try await sumZone2MinutesInLast24h(healthStore: healthStore)
+        let start = Date().addingTimeInterval(-HealthKitAsyncQueries.last24Hours)
+        let workouts = try await HealthKitAsyncQueries.workouts(since: start, healthStore: healthStore)
+        let minutes = try await sumZone2MinutesInLast24h(healthStore: healthStore, workouts: workouts, start: start)
         return TribulationEvaluation(
             challenge: challenge,
             isFulfilled: minutes >= requiredMinutes,
@@ -234,9 +244,10 @@ public enum TribulationHealthEvaluator {
         km: Double,
         healthStore: HKHealthStore
     ) async throws -> TribulationEvaluation {
-        let minutes = try await sumZone2MinutesInLast24h(healthStore: healthStore)
         let start = Date().addingTimeInterval(-HealthKitAsyncQueries.last24Hours)
-        let distanceKm = try await sumWorkoutDistanceKm(since: start, healthStore: healthStore)
+        let workouts = try await HealthKitAsyncQueries.workouts(since: start, healthStore: healthStore)
+        let minutes = try await sumZone2MinutesInLast24h(healthStore: healthStore, workouts: workouts, start: start)
+        let distanceKm = try await sumWorkoutDistanceKm(since: start, healthStore: healthStore, workouts: workouts)
         let progress = max(min(1, minutes / zoneMinutes), min(1, distanceKm / km))
 
         return TribulationEvaluation(
@@ -264,9 +275,10 @@ public enum TribulationHealthEvaluator {
             healthStore: healthStore,
             calendar: calendar
         )
-        let minutes = try await sumZone2MinutesInLast24h(healthStore: healthStore)
         let start = Date().addingTimeInterval(-HealthKitAsyncQueries.last24Hours)
-        let distanceKm = try await sumWorkoutDistanceKm(since: start, healthStore: healthStore)
+        let workouts = try await HealthKitAsyncQueries.workouts(since: start, healthStore: healthStore)
+        let minutes = try await sumZone2MinutesInLast24h(healthStore: healthStore, workouts: workouts, start: start)
+        let distanceKm = try await sumWorkoutDistanceKm(since: start, healthStore: healthStore, workouts: workouts)
         let burstFulfilled = minutes >= 90 || distanceKm >= 8
         let burstProgress = max(min(1, minutes / 90), min(1, distanceKm / 8))
         let progress = min(1, ringEval.progress * 0.55 + (burstFulfilled ? 1 : burstProgress) * 0.45)
@@ -285,8 +297,7 @@ public enum TribulationHealthEvaluator {
 
     // MARK: - Workout / 心率
 
-    private static func sumWorkoutDistanceKm(since start: Date, healthStore: HKHealthStore) async throws -> Double {
-        let workouts = try await HealthKitAsyncQueries.workouts(since: start, healthStore: healthStore)
+    private static func sumWorkoutDistanceKm(since start: Date, healthStore: HKHealthStore, workouts: [HKWorkout]) async throws -> Double {
         let meters = workouts.compactMap { $0.totalDistance?.doubleValue(for: .meter()) }.reduce(0, +)
         if meters > 0 { return meters / 1000 }
         return try await HealthKitAsyncQueries.cumulativeSum(
@@ -298,36 +309,30 @@ public enum TribulationHealthEvaluator {
         ) / 1000
     }
 
-    private static func maxWorkoutActiveEnergy(since start: Date, healthStore: HKHealthStore) async throws -> Double {
-        let workouts = try await HealthKitAsyncQueries.workouts(since: start, healthStore: healthStore)
-        return workouts.map { $0.totalEnergyBurned?.doubleValue(for: .kilocalorie()) ?? 0 }.max() ?? 0
-    }
-
-    private static func sumZone2MinutesInLast24h(healthStore: HKHealthStore) async throws -> Double {
+    private static func sumZone2MinutesInLast24h(healthStore: HKHealthStore, workouts: [HKWorkout], start: Date) async throws -> Double {
+        guard !workouts.isEmpty else { return 0 }
         let resting = try await HealthKitAsyncQueries.latestQuantity(
             .restingHeartRate,
             unit: HealthKitAsyncQueries.heartRateUnit,
             healthStore: healthStore
         ) ?? 60
         let zone2Lower = resting + (220 - 35 - resting) * 0.6
-        let start = Date().addingTimeInterval(-HealthKitAsyncQueries.last24Hours)
-        let workouts = try await HealthKitAsyncQueries.workouts(since: start, healthStore: healthStore)
-        var totalMinutes: Double = 0
+        var intervals: [(Date, Date)] = []
         for workout in workouts {
+            try Task.checkCancellation()
             let samples = try await HealthKitAsyncQueries.quantitySamples(
                 .heartRate,
                 start: workout.startDate,
                 end: workout.endDate,
                 healthStore: healthStore
             )
-            for sample in samples {
-                let bpm = sample.quantity.doubleValue(for: HealthKitAsyncQueries.heartRateUnit)
-                if bpm >= zone2Lower {
-                    totalMinutes += sample.endDate.timeIntervalSince(sample.startDate) / 60
-                }
+            for (sample, next) in zip(samples, samples.dropFirst()) {
+                let gap = next.startDate.timeIntervalSince(sample.startDate)
+                guard gap > 0, gap <= 30, sample.quantity.doubleValue(for: HealthKitAsyncQueries.heartRateUnit) >= zone2Lower else { continue }
+                intervals.append((max(start, sample.startDate), min(workout.endDate, next.startDate)))
             }
         }
-        return totalMinutes
+        return CultivationSpiritFormulas.coveredSeconds(intervals) / 60
     }
 
     private static func longestTrailingStreak<T>(_ items: [T], predicate: (T) -> Bool) -> Int {

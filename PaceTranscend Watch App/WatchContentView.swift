@@ -46,48 +46,19 @@ struct WatchContentView: View {
     private var inkHome: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 10) {
-                    // 印玺 + 境界名
-                    CultivationHomeHeroView(
-                        major: store.majorRealm,
-                        minor: store.minorStage,
-                        sealSize: 76,
-                        showMist: true,
-                        omenTitle: weather.omenCaption ?? weather.kind.omenTitle,
-                        statusTags: Array(sync.activeStatusTags.prefix(2)),
-                        entrance: entrance,
-                        reduceMotion: reduceMotion
-                    )
-                    #if DEBUG
-                    .onLongPressGesture {
-                        debugExpanded.toggle()
-                    }
-                    #endif
-
-                    VStack(spacing: 8) {
+                VStack(spacing: 5) {
+                    Text("\(store.majorRealm.title) · \(store.minorStage.title)")
+                        .font(.headline)
+                        .multilineTextAlignment(.center)
+                    VStack(spacing: 6) {
                         ProgressView(value: store.progressUnit)
                             .progressViewStyle(.linear)
                             .tint(accent)
                             .accessibilityLabel("当前境界进度")
-                        Text(store.nextRealmHint)
-                            .font(.caption.weight(.medium))
-                            .multilineTextAlignment(.center)
+                        if let warning = store.persistenceWarning { Text(warning).font(.caption).foregroundStyle(.orange) }
                         Text(store.spiritScore)
-                            .font(.caption2.monospacedDigit())
-                            .foregroundStyle(.secondary)
-
-                        // 条件块：待劫（高于闭关）
-                        if store.awaitingTribulation, let challenge = store.currentTribulationChallenge {
-                            TribulationProgressView(
-                                challenge: challenge,
-                                evaluation: sync.tribulationEvaluation,
-                                isLockedOut: store.isInTribulationLockout,
-                                lockoutDaysRemaining: store.tribulationLockoutDaysRemaining,
-                                isEvaluating: sync.isEvaluatingTribulation,
-                                onEvaluate: { Task { await sync.evaluateTribulationIfNeeded() } }
-                            )
-                        }
-
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(accent)
                         // 未授权：主 CTA = 沟通灵脉
                         if !sync.healthAuthorized {
                             if sync.isRequestingHealthAccess {
@@ -97,7 +68,7 @@ struct WatchContentView: View {
                                 Button {
                                     Task { await sync.requestHealthAccess() }
                                 } label: {
-                                    Text("沟通灵脉")
+                                    Text("连接健康数据")
                                 }
                                 .buttonStyle(CultivationPrimaryButtonStyle(accent: accent, compact: true))
                             }
@@ -107,9 +78,9 @@ struct WatchContentView: View {
                                     .foregroundStyle(.secondary)
                                     .multilineTextAlignment(.center)
                             } else {
-                                Text("建议在 iPhone 洞府点「沟通灵脉」；成功后健康 App 才会出现本应用")
+                                Text("连接后，活动可转为灵力")
                                     .font(.caption2)
-                                    .foregroundStyle(.tertiary)
+                                    .foregroundStyle(.secondary)
                                     .multilineTextAlignment(.center)
                             }
                         } else {
@@ -133,7 +104,41 @@ struct WatchContentView: View {
                             }
                         }
 
+                        Text(store.nextRealmHint)
+                            .font(.caption)
+                            .multilineTextAlignment(.center)
+                        // 条件块：待劫（高于闭关）
+                        if store.awaitingTribulation, let challenge = store.currentTribulationChallenge {
+                            TribulationProgressView(
+                                challenge: challenge,
+                                evaluation: sync.tribulationEvaluation,
+                                isLockedOut: store.isInTribulationLockout,
+                                lockoutDaysRemaining: store.tribulationLockoutDaysRemaining,
+                                isEvaluating: sync.isEvaluatingTribulation,
+                                onEvaluate: { Task { await sync.evaluateTribulationIfNeeded() } }
+                            )
+                        }
+
                         if sync.healthAuthorized {
+                            if let metrics = sync.todayMetrics, metrics.steps > 0 {
+                                let steps = Int(metrics.steps)
+                                let remaining = ActivitySpiritBreakdown.stepsRemaining(steps)
+                                VStack(spacing: 4) {
+                                    Label("今日 \(steps) 步", systemImage: "figure.walk")
+                                        .font(.caption.monospacedDigit())
+                                    ProgressView(value: 1 - Double(remaining) / Double(ActivitySpiritBreakdown.stepInterval))
+                                        .tint(CultivationChrome.gold)
+                                        .accessibilityLabel("下一千步进度")
+                                    Text("再走 \(remaining) 步 · 基础灵力 +\(ActivitySpiritBreakdown.stepReward)")
+                                        .font(.caption2).foregroundStyle(.secondary)
+                                        .multilineTextAlignment(.center)
+                                }
+                            }
+                            NavigationLink {
+                                MountainJourneyView()
+                            } label: {
+                                Label("山海行纪", systemImage: "mountain.2.fill")
+                            }
                             Button {
                                 metricsExpanded.toggle()
                             } label: {
@@ -146,7 +151,7 @@ struct WatchContentView: View {
                             }
                             .accessibilityValue(metricsExpanded ? "已展开" : "已折叠")
                             if metricsExpanded {
-                                if let metrics = sync.todayMetrics {
+                                if let metrics = sync.todayMetrics, metrics.hasDisplayReadings {
                                     CultivationDailyReadings(metrics: metrics)
                                 }
                                 if sync.isSyncing {
@@ -192,31 +197,42 @@ struct WatchContentView: View {
                         }
                         #endif
                     }
-                    .cultivationContentShell(mist: accent, major: store.majorRealm)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 4)
                     .cultivationEntranceContent(entrance)
                     DailySealPanel()
                         .cultivationEntranceContent(entrance)
+                    CultivationHomeHeroView(
+                        major: store.majorRealm,
+                        minor: store.minorStage,
+                        sealSize: 64,
+                        showMist: false,
+                        omenTitle: weather.omenCaption ?? weather.kind.omenTitle,
+                        statusTags: Array(sync.activeStatusTags.prefix(2)),
+                        entrance: entrance,
+                        reduceMotion: reduceMotion
+                    )
+                    #if DEBUG
+                    .onLongPressGesture {
+                        debugExpanded.toggle()
+                    }
+                    #endif
+
                     CultivationSyncStatusBanner(compact: true)
+                    Button("关于与隐私") { showAbout = true }.font(.caption)
                 }
                 .padding(.horizontal, 4)
-                .padding(.vertical, 6)
+                .padding(.vertical, 2)
             }
             .scrollContentBackground(.hidden)
             .background {
                 CultivationWeatherCrossfadeBackdrop(
                     kind: weather.kind,
                     accent: accent,
-                    animate: entrance.contentReady && !reduceMotion
+                    animate: false
                 )
             }
             .allowsHitTesting(entrance.allowsInteraction)
-            .navigationTitle("步履飞升")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("关于") { showAbout = true }
-                        .font(.caption2)
-                }
-            }
             .navigationDestination(isPresented: $showRetreat) {
                 RetreatSessionView()
             }
@@ -225,6 +241,14 @@ struct WatchContentView: View {
             }
         }
         .task { await bootstrap() }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+            guard scenePhase == .active, hasCompletedOnboarding, didInitialBootstrap else { return }
+            Task {
+                await CultivationHomeBootstrap.refreshNewDay(
+                    store: store, sync: sync, weather: weather, options: .watch
+                )
+            }
+        }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:

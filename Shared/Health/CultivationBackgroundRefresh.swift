@@ -32,12 +32,12 @@ public enum CultivationBackgroundRefresh {
     private static func handle(_ task: BGAppRefreshTask) {
         schedule()
         let work = Task { @MainActor in
-            await CultivationSyncCoordinator.shared.syncTodayFromHealthKit()
+            await CultivationSyncCoordinator.shared.refreshHealthData()
         }
         task.expirationHandler = { work.cancel() }
         Task {
-            _ = await work.result
-            task.setTaskCompleted(success: true)
+            let success = await work.value
+            task.setTaskCompleted(success: success && !work.isCancelled)
         }
     }
     #endif

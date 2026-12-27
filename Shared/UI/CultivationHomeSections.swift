@@ -38,12 +38,20 @@ public struct CultivationHomeHeroView: View {
         self.reduceMotion = reduceMotion
     }
 
+    @Environment(\.dynamicTypeSize) private var textSize
+    private var heroLayout: AnyLayout {
+        #if os(iOS)
+        if !textSize.isAccessibilitySize { return AnyLayout(HStackLayout(spacing: 16)) }
+        #endif
+        return AnyLayout(VStackLayout(spacing: 8))
+    }
+
     private var fashiHeight: CGFloat {
         #if os(watchOS)
         // 表上裁上半身（顶对齐），高度略增以容纳头肩
-        124
+        100
         #else
-        sealSize * 2.05
+        sealSize * 1.55
         #endif
     }
 
@@ -57,64 +65,70 @@ public struct CultivationHomeHeroView: View {
 
     public var body: some View {
         VStack(spacing: sealSize > 80 ? 12 : 6) {
-            ZStack(alignment: .bottomTrailing) {
-                #if os(watchOS)
-                // 竖图：顶对齐裁切，优先保住头脸（居中会切掉头只剩胸口）
-                GeometryReader { geo in
-                    Image(major.fashiImageName)
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
-                        .clipped()
+            heroLayout {
+                ZStack(alignment: .bottomTrailing) {
+                    #if os(watchOS)
+                    // 竖图：顶对齐裁切，优先保住头脸（居中会切掉头只剩胸口）
+                    GeometryReader { geo in
+                        Image(major.fashiImageName)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: geo.size.width, height: geo.size.height, alignment: .top)
+                            .clipped()
+                    }
+                    .frame(height: fashiHeight)
+                    .frame(maxWidth: .infinity)
+                    .background(CultivationChrome.ink)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .strokeBorder(
+                                CultivationChrome.gold.opacity(0.28 + 0.35 * minor.auraStrength),
+                                lineWidth: 1
+                            )
+                    }
+                    #elseif os(iOS)
+                    CultivationFashiHeroImage(
+                        name: major.fashiImageName,
+                        height: fashiHeight,
+                        aura: minor.auraStrength,
+                        major: major,
+                        reduceMotion: reduceMotion
+                    )
+                    .frame(width: fashiHeight * 2 / 3)
+                    #endif
+
+                    RealmSealIconView(
+                        major: major,
+                        minor: minor,
+                        size: badgeSealSize,
+                        showMistParticles: showMist && !reduceMotion
+                    )
+                    .padding(6)
+                    .accessibilityHidden(true)
                 }
-                .frame(height: fashiHeight)
                 .frame(maxWidth: .infinity)
-                .background(CultivationChrome.ink)
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .strokeBorder(
-                            CultivationChrome.gold.opacity(0.28 + 0.35 * minor.auraStrength),
-                            lineWidth: 1
-                        )
-                }
-                #else
-                CultivationFashiHeroImage(
-                    name: major.fashiImageName,
-                    height: fashiHeight,
-                    aura: minor.auraStrength,
-                    major: major,
-                    reduceMotion: reduceMotion
-                )
-                #endif
-
-                RealmSealIconView(
-                    major: major,
-                    minor: minor,
-                    size: badgeSealSize,
-                    showMistParticles: showMist && !reduceMotion
-                )
-                .padding(6)
                 .accessibilityHidden(true)
-            }
-            .frame(maxWidth: .infinity)
-            .accessibilityHidden(true)
-            .modifier(OptionalEntranceSeal(entrance: entrance, reduceMotion: reduceMotion))
+                .modifier(OptionalEntranceSeal(entrance: entrance, reduceMotion: reduceMotion))
 
-            VStack(spacing: 4) {
-                Text("\(major.title) · \(minor.title)")
-                    .cultivationDisplayFont(sealSize > 80 ? .title2 : .headline, weight: .semibold)
-                    .foregroundStyle(CultivationChrome.solidLabel)
-                if let omenTitle {
-                    Text(omenTitle)
-                        .font(.caption)
-                        .foregroundStyle(CultivationChrome.gold)
+                VStack(spacing: 4) {
+                    #if os(iOS)
+                    Text(minor.title).font(.subheadline).foregroundStyle(CultivationChrome.gold)
+                    Text(major.title)
+                        .cultivationDisplayFont(sealSize > 80 ? .title2 : .headline, weight: .semibold)
+                        .foregroundStyle(CultivationChrome.solidLabel)
+                    #endif
+                    if let omenTitle {
+                        Text(omenTitle)
+                            .font(.caption)
+                            .foregroundStyle(CultivationChrome.gold)
+                    }
                 }
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .combine)
+                .modifier(OptionalEntranceTitle(entrance: entrance, reduceMotion: reduceMotion))
             }
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity)
-            .accessibilityElement(children: .combine)
-            .modifier(OptionalEntranceTitle(entrance: entrance, reduceMotion: reduceMotion))
 
             if !statusTags.isEmpty {
                 ScrollView(.horizontal, showsIndicators: false) {
@@ -143,8 +157,8 @@ public struct CultivationHomeHeroView: View {
             .foregroundStyle(CultivationChrome.solidLabel.opacity(0.9))
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
-            .background(CultivationChrome.jadeBottom.opacity(0.85), in: Capsule())
-            .overlay(Capsule().strokeBorder(CultivationChrome.gold.opacity(0.4), lineWidth: 1))
+            .background(selectedTag == tag ? major.primary.opacity(0.25) : CultivationChrome.jadeBottom.opacity(0.85), in: Capsule())
+            .overlay(Capsule().strokeBorder(selectedTag == tag ? major.primary : CultivationChrome.gold.opacity(0.4), lineWidth: 1))
 
         if showDebuffReasons, let reason = CultivationUserFacingMessage.debuffReason(for: tag) {
             Button {
@@ -215,9 +229,17 @@ public struct CultivationSpiritProgressCard: View {
             ProgressView(value: store.progressUnit)
                 .tint(accent)
                 .accessibilityLabel("当前境界进度")
+            if let warning = store.persistenceWarning {
+                Text(warning).font(.footnote).foregroundStyle(.orange)
+            }
             Text(store.nextRealmHint)
                 .font(.subheadline.weight(.medium))
                 .foregroundStyle(CultivationChrome.mentalBoost)
+            if store.isInTribulationLockout, let days = store.tribulationLockoutDaysRemaining {
+                Text("渡劫恢复中，约 \(days) 天后可再次挑战。")
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+            }
             if store.breakCultivationWarning {
                 Label("断修预警 · 今日闭合任一圆环可续修", systemImage: "exclamationmark.triangle")
                     .font(.caption)
@@ -246,7 +268,7 @@ public struct CultivationSpiritProgressCard: View {
             } label: {
                 Text("连修 \(store.consecutiveRingDays) 日 · 收益说明")
                     .font(.subheadline)
-                    .frame(minHeight: 40)
+                    .frame(minHeight: 44)
             }
             .tint(CultivationChrome.gold)
         }
@@ -287,16 +309,19 @@ struct CultivationDailyReadings: View {
             #if os(iOS)
             let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading)) : AnyLayout(HStackLayout())
             layout {
-                metric("步数", "figure.walk", metrics.steps, "步")
-                metric("活动", "flame", metrics.activeKcal, "千卡")
-                metric("锻炼", "timer", metrics.exerciseMinutes, "分钟")
+                metric("步数", "figure.walk", .steps)
+                metric("活动", "flame", .energy)
+                metric("锻炼", "timer", .exercise)
             }
             Divider()
             #else
-            LabeledContent("步数", value: "\(Int(metrics.steps)) 步")
-            LabeledContent("活动", value: "\(Int(metrics.activeKcal)) 千卡")
-            LabeledContent("锻炼", value: "\(Int(metrics.exerciseMinutes)) 分钟")
+            LabeledContent("步数", value: reading(.steps))
+            LabeledContent("活动", value: reading(.energy))
+            LabeledContent("锻炼", value: reading(.exercise))
             #endif
+            if metrics.standHoursToday > 0 {
+                LabeledContent("站立", value: "\(Int(metrics.standHoursToday)) 小时")
+            }
             if let hours = metrics.lastNightSleepHours {
                 LabeledContent("昨夜睡眠", value: String(format: "%.1f 小时", hours))
             }
@@ -307,10 +332,15 @@ struct CultivationDailyReadings: View {
         .font(.caption.monospacedDigit())
     }
 
-    private func metric(_ title: String, _ icon: String, _ value: Double, _ unit: String) -> some View {
+    private func reading(_ item: PracticeMetric) -> String {
+        guard let value = item.reading(metrics) else { return "暂无记录" }
+        return "\(value.formatted()) \(item.unit)"
+    }
+
+    private func metric(_ title: String, _ icon: String, _ item: PracticeMetric) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Label(title, systemImage: icon).foregroundStyle(CultivationChrome.gold)
-            Text("\(Int(value)) \(unit)").font(.subheadline.weight(.semibold).monospacedDigit())
+            Text(reading(item)).font(.subheadline.weight(.semibold).monospacedDigit())
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .accessibilityElement(children: .combine)
@@ -319,26 +349,9 @@ struct CultivationDailyReadings: View {
 
 #if os(iOS)
 /// 今日气机：HealthKit 授权与摘要（「沟通灵脉」= 授权读取健康数据以转化修为）。
-public struct CultivationQiPulseCard: View {
-    @ObservedObject var store: CultivationLocalStore
+struct CultivationQiPulseCard: View {
     @ObservedObject var sync: CultivationSyncCoordinator
     var accent: Color
-    var showDebugTools: Bool = false
-    var locationOmen: String? = nil
-
-    public init(
-        store: CultivationLocalStore,
-        sync: CultivationSyncCoordinator,
-        accent: Color,
-        showDebugTools: Bool = false,
-        locationOmen: String? = nil
-    ) {
-        self.store = store
-        self.sync = sync
-        self.accent = accent
-        self.showDebugTools = showDebugTools
-        self.locationOmen = locationOmen
-    }
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -358,8 +371,11 @@ public struct CultivationQiPulseCard: View {
                     .foregroundStyle(CultivationChrome.gold)
                 }
             }
-            if sync.healthAuthorized, let metrics = sync.todayMetrics {
+            if sync.healthAuthorized, let metrics = sync.todayMetrics, metrics.hasDisplayReadings {
                 CultivationDailyReadings(metrics: metrics)
+            } else if sync.healthAuthorized, sync.todayMetrics != nil {
+                Button("检查健康数据权限") { openHealthSettings() }
+                    .frame(minHeight: 44)
             } else if !sync.healthAuthorized && !sync.isRequestingHealthAccess {
                 healthDeniedBlock
             } else if !sync.isSyncing && !sync.isRequestingHealthAccess && sync.lastSyncMessage == nil {
@@ -372,15 +388,6 @@ public struct CultivationQiPulseCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            if let locationOmen {
-                Text(locationOmen)
-                    .font(.caption2)
-                    .foregroundStyle(CultivationChrome.gold.opacity(0.85))
-            }
-
-            if showDebugTools {
-                DisclosureGroup("测试阵法") { debugTools }
-            }
         }
         .cultivationInsetCard()
     }
@@ -403,7 +410,7 @@ public struct CultivationQiPulseCard: View {
                     Task { await sync.requestHealthAccess() }
                 } label: {
                     Label {
-                        Text("沟通灵脉")
+                        Text("连接健康数据")
                     } icon: {
                         Image(systemName: "dot.radiowaves.left.and.right")
                             .foregroundStyle(CultivationChrome.gold)
@@ -415,7 +422,7 @@ public struct CultivationQiPulseCard: View {
                     Task { await sync.requestHealthAccess() }
                 } label: {
                     Label {
-                        Text("沟通灵脉")
+                        Text("连接健康数据")
                     } icon: {
                         Image(systemName: "dot.radiowaves.left.and.right")
                             .foregroundStyle(CultivationChrome.gold)
@@ -423,9 +430,9 @@ public struct CultivationQiPulseCard: View {
                 }
                 .buttonStyle(CultivationSecondaryButtonStyle(accent: accent))
 
-                Text("读取步数、活动与睡眠，转化为灵力与体质倍率。修为可在配对设备间同步。")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
+                Text("读取步数、活动与睡眠，计算每日灵力和心境。")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
             }
         }
     }
@@ -442,34 +449,6 @@ public struct CultivationQiPulseCard: View {
     }
     #endif
 
-    private var debugTools: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 10) {
-                Button("加经验 +300") { store.debugAddExperience(300) }
-                    .buttonStyle(CultivationSecondaryButtonStyle(accent: accent))
-                Button("跳过渡劫") {
-                    store.debugPrepareSkipTribulation()
-                    // 终境是证道成仙(12)，不是大乘飞升(9)
-                    if store.major < CultivationCurve.maxMajor {
-                        sync.pendingTribulationOutcome = .success
-                    }
-                }
-                .buttonStyle(CultivationSecondaryButtonStyle(accent: accent))
-            }
-            .font(.caption)
-            Button("直达证道") {
-                store.debugJumpToMaxRealm()
-            }
-            .buttonStyle(CultivationSecondaryButtonStyle(accent: accent))
-            .font(.caption)
-            Button("重置入门引导") {
-                CultivationOnboardingFlags.resetForDebug()
-            }
-            .font(.caption2)
-            .foregroundStyle(.tertiary)
-        }
-        .padding(.top, 4)
-    }
 }
 
 #endif
@@ -491,6 +470,7 @@ struct CultivationFashiHeroImage: View {
             CultivationChrome.ink
                 .opacity(image == nil ? 1 : 0)
             if let image {
+                LinearGradient(colors: [major.primary.opacity(0.08), major.secondary.opacity(0.22), major.primary.opacity(0.08)], startPoint: .leading, endPoint: .trailing)
                 Image(uiImage: image)
                     .resizable()
                     .scaledToFit()
@@ -537,9 +517,19 @@ struct CultivationFashiHeroImage: View {
 }
 
 private enum CultivationFashiDecoder {
+    private static let cache: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.totalCostLimit = 4 * 1024 * 1024
+        return cache
+    }()
+
     static func downsample(named name: String, maxPixelHeight: CGFloat) -> UIImage? {
+        let key = "\(name)-\(Int(maxPixelHeight))" as NSString
+        if let image = cache.object(forKey: key) { return image }
         guard let raw = UIImage(named: name) else { return nil }
-        return resize(raw, maxPixelHeight: maxPixelHeight)
+        let image = resize(raw, maxPixelHeight: maxPixelHeight)
+        if let cg = image.cgImage { cache.setObject(image, forKey: key, cost: cg.bytesPerRow * cg.height) }
+        return image
     }
 
     static func resize(_ image: UIImage, maxPixelHeight: CGFloat) -> UIImage {

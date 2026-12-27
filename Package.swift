@@ -11,7 +11,6 @@ let package = Package(
             path: "Shared/Core",
             exclude: [
                 "CultivationCopy.swift",
-                "CultivationDayMetrics.swift",
                 "CultivationLocalStore.swift",
                 "CultivationOnboardingFlags.swift",
                 "CultivationSessionEvents.swift",

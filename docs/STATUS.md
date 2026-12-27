@@ -1,5 +1,7 @@
 # PaceTranscend 完成度与待办（STATUS）
 
+> 本页为历史快照。最新变更与设备验证请查看[双端优化与验收清单](OPTIMIZATION.md)。
+
 > 对照 [DESIGN.md](DESIGN.md)、[../process.md](../process.md) 与当前代码整理。  
 > 更新原则：功能合并进主线后，把本文件对应项改为 ✅，并在 `process.md` 变更记录留一行。
 

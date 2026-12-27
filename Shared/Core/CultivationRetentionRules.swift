@@ -95,20 +95,7 @@ struct DailySealPuzzle: Equatable {
 }
 
 /// 与修为同一快照写入，兼容没有领取记录的旧存档。
-struct CultivationRewards: Codable, Equatable {
-    var sealDay: String?
-    var sealAmount: Double?
-    var adventureWeek: String?
-    var adventureAmount: Double?
-
-    mutating func merge(_ other: Self) {
-        if (other.sealDay ?? "") > (sealDay ?? "") {
-            sealDay = other.sealDay
-            sealAmount = other.sealAmount
-        }
-        if (other.adventureWeek ?? "") > (adventureWeek ?? "") {
-            adventureWeek = other.adventureWeek
-            adventureAmount = other.adventureAmount
-        }
-    }
+struct SealReceipt: Codable, Equatable {
+    let day: String
+    let amount: Int
 }

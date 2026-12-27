@@ -81,8 +81,7 @@ struct CultivationComplicationEntryView: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(state.compactPercentText)
                     .font(.system(.title3, design: .rounded).weight(.bold))
-                Text(state.awaitingTribulation ? "劫" : "%")
-                    .font(.caption2)
+                if !state.awaitingTribulation { Text("%").font(.caption2) }
             }
         }
         .widgetLabel {

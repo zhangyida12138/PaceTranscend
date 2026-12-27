@@ -6,10 +6,14 @@ public enum AdventureNotificationScheduler {
     public static let categoryId = "adventure.invite"
     public static let weeklyRequestId = "adventure.weekly.invite"
 
+    public static func cancel() {
+        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [weeklyRequestId])
+    }
+
     public static func requestAuthorization() async -> Bool {
         do {
             return try await UNUserNotificationCenter.current()
-                .requestAuthorization(options: [.alert, .sound, .badge])
+                .requestAuthorization(options: [.alert, .sound])
         } catch {
             return false
         }
@@ -30,7 +34,7 @@ public enum AdventureNotificationScheduler {
     }
 
     /// 每周六上午 10:00 发送奇遇邀请（本地重复）。
-    public static func scheduleWeeklyInvite() async {
+    public static func scheduleWeeklyInvite() async throws {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [weeklyRequestId])
 
@@ -46,6 +50,6 @@ public enum AdventureNotificationScheduler {
         date.minute = 0
         let trigger = UNCalendarNotificationTrigger(dateMatching: date, repeats: true)
         let request = UNNotificationRequest(identifier: weeklyRequestId, content: content, trigger: trigger)
-        try? await center.add(request)
+        try await center.add(request)
     }
 }

@@ -29,6 +29,7 @@ public final class CultivationCompanionSync: NSObject, ObservableObject, WCSessi
     @Published public private(set) var lastSuccessfulSyncAt: Date?
     @Published public private(set) var companionLinkHealthy: Bool = false
 
+    private var lastSentVersion: Date?
     private var heartbeatTask: Task<Void, Never>?
     private var pendingPushAfterActivate = false
     private var activationWaiters: [CheckedContinuation<Bool, Never>] = []
@@ -43,7 +44,7 @@ public final class CultivationCompanionSync: NSObject, ObservableObject, WCSessi
         #if os(iOS)
         return session.isPaired && session.isWatchAppInstalled
         #else
-        return true
+        return session.isCompanionAppInstalled
         #endif
     }
 
@@ -104,7 +105,7 @@ public final class CultivationCompanionSync: NSObject, ObservableObject, WCSessi
             }
             while !Task.isCancelled {
                 await reconcileWithCompanion(timeoutNanoseconds: 900_000_000)
-                try? await Task.sleep(nanoseconds: 8_000_000_000)
+                try? await Task.sleep(nanoseconds: 30_000_000_000)
             }
         }
     }
@@ -124,7 +125,7 @@ public final class CultivationCompanionSync: NSObject, ObservableObject, WCSessi
             return
         }
         guard session.isWatchAppInstalled else {
-            lastSyncNote = "同步跳过：手表未安装本 App（请用 iPhone scheme 安装）"
+            lastSyncNote = "同步跳过：手表未安装本 App"
             refreshDiagnostic(session: session, note: lastSyncNote)
             return
         }
@@ -136,19 +137,22 @@ public final class CultivationCompanionSync: NSObject, ObservableObject, WCSessi
             activate()
             return
         }
-        guard let payload = makePayload() else { return }
+        let version = CultivationLocalStore.shared.stateUpdatedAtForSync
+        guard version != lastSentVersion, let payload = makePayload() else { return }
 
         var contextOK = false
         do {
             try session.updateApplicationContext(payload)
+            lastSentVersion = version
             contextOK = true
             lastSyncNote = "已推送 applicationContext"
         } catch {
             let ns = error as NSError
             lastSyncNote = "context 失败(\(ns.code))，已排队 userInfo"
         }
-        // transferUserInfo 同样要求已激活
-        _ = session.transferUserInfo(payload)
+        if !contextOK && session.outstandingUserInfoTransfers.isEmpty {
+            _ = session.transferUserInfo(payload)
+        }
 
         if session.isReachable {
             session.sendMessage(
@@ -203,7 +207,7 @@ public final class CultivationCompanionSync: NSObject, ObservableObject, WCSessi
 
         #if os(watchOS)
         if #available(watchOS 6.0, *), !session.isCompanionAppInstalled {
-            lastSyncNote = "手表未识别手机伴侣：请删除手表 App，用 iPhone「PaceTranscend」scheme 重装，并打开手机 App"
+            lastSyncNote = "手表未识别手机伴侣：请确认手机已安装并打开步履飞升"
             pushLocalStateIfNeeded()
             refreshDiagnostic(session: session, note: lastSyncNote)
             return
@@ -259,13 +263,11 @@ public final class CultivationCompanionSync: NSObject, ObservableObject, WCSessi
     }
 
     private func makePayload() -> [String: Any]? {
-        guard let data = CultivationLocalStore.shared.exportStateData(),
-              let json = String(data: data, encoding: .utf8) else { return nil }
+        guard let data = CultivationLocalStore.shared.exportStateData() else { return nil }
         let store = CultivationLocalStore.shared
         return [
             Payload.schemaKey: Payload.schemaVersion,
             Payload.stateDataKey: data,
-            Payload.stateJSONKey: json,
             Payload.updatedAtKey: store.stateUpdatedAtForSync.timeIntervalSince1970,
             Payload.majorKey: store.major,
             Payload.minorKey: store.minor,
@@ -296,12 +298,14 @@ public final class CultivationCompanionSync: NSObject, ObservableObject, WCSessi
         case .rejectedLocalAhead:
             lastSuccessfulSyncAt = Date()
             companionLinkHealthy = true
-            lastSyncNote = "本机修为更高，已回推"
+            lastSyncNote = "已保留本机较新进度"
             pushLocalStateIfNeeded()
         case .rejectedStaleOrEqual:
             lastSuccessfulSyncAt = Date()
             companionLinkHealthy = true
             if lastSyncNote == nil { lastSyncNote = "两端已一致" }
+        case .storageUnavailable:
+            lastSyncNote = "本机存档暂不可用，恢复后将重试"
         case .decodeFailed:
             lastSyncNote = "对端存档解码失败"
         }
@@ -314,7 +318,6 @@ public final class CultivationCompanionSync: NSObject, ObservableObject, WCSessi
         }
         payload[Payload.typeKey] = Payload.state
         replyHandler(payload)
-        pushLocalStateIfNeeded()
     }
 
     private func refreshDiagnostic(session: WCSession, note: String?) {
@@ -389,6 +392,7 @@ public final class CultivationCompanionSync: NSObject, ObservableObject, WCSessi
 
     nonisolated public func sessionWatchStateDidChange(_ session: WCSession) {
         Task { @MainActor in
+            self.lastSentVersion = nil
             await self.reconcileWithCompanion()
         }
     }
@@ -406,6 +410,7 @@ public final class CultivationCompanionSync: NSObject, ObservableObject, WCSessi
     #if os(watchOS)
     nonisolated public func sessionCompanionAppInstalledDidChange(_ session: WCSession) {
         Task { @MainActor in
+            self.lastSentVersion = nil
             await self.reconcileWithCompanion()
         }
     }

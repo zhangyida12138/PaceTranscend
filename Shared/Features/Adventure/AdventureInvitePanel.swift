@@ -2,7 +2,6 @@ import SwiftUI
 
 /// 奇遇邀请与本周任务进度面板。
 public struct AdventureInvitePanel: View {
-    @EnvironmentObject private var store: CultivationLocalStore
     @ObservedObject var adventure: AdventureCoordinator
     let tint: Color
 
@@ -17,36 +16,25 @@ public struct AdventureInvitePanel: View {
                 Label("本周奇遇", systemImage: "sparkles")
                     .font(.subheadline.weight(.semibold))
                 Spacer()
-                if adventure.inviteVisible {
-                    Button("已阅") { adventure.dismissInvite() }
-                        .font(.caption)
+                if adventure.currentQuest?.rewardClaimed == true {
+                    Label("已领奖", systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(tint)
                 }
             }
 
             if let quest = adventure.currentQuest {
-                let claimed = quest.rewardClaimed || store.rewards.adventureWeek == quest.weekKey
                 Text(quest.goal.title)
                     .font(.headline)
                 Text(quest.subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
-                ProgressView(value: claimed ? 1 : quest.progress)
+                ProgressView(value: quest.progress)
                     .tint(tint)
 
-                HStack {
-                    Text(claimed || quest.isComplete ? "条件已圆满" : String(format: "进度 %.0f%%", quest.progress * 100))
+                if !quest.rewardClaimed {
+                    Text(quest.isComplete ? "正在结算" : String(format: "进度 %.0f%% · 每周可领取一次", quest.progress * 100))
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
-                    Spacer()
-                    if claimed {
-                        Text("奖励已领").font(.caption)
-                    } else if !store.isAtSummit {
-                        let reward = CultivationSpiritFormulas.adventureRewardSpirit(majorLevel: store.major, minorLevel: store.minor)
-                        Text("预计 +\(Int(reward)) 灵力")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(tint)
-                    }
                 }
             }
 
@@ -57,7 +45,7 @@ public struct AdventureInvitePanel: View {
             }
         }
         .cultivationInsetCard()
-        .accessibilityElement(children: .contain)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -70,11 +58,11 @@ struct DailySealPanel: View {
     @State private var path: [DailySealPuzzle.Seal] = []
 
     private var day: String { puzzle.day }
-    private var solved: Bool { store.rewards.sealDay == day }
+    private var solved: Bool { store.sealReceipt?.day == day }
 
     private var summary: String {
         if solved {
-            let amount = Int(store.rewards.sealAmount ?? 0)
+            let amount = store.sealReceipt?.amount ?? 0
             return amount > 0 ? "阵成 · 灵力 +\(amount)" : "阵成 · 功德圆满"
         }
         if store.isAtSummit { return "三印破阵" }
@@ -104,7 +92,9 @@ struct DailySealPanel: View {
             .accessibilityValue(expanded ? "已展开" : "已折叠")
             if expanded {
                 Divider()
-                if solved {
+                if let warning = store.persistenceWarning {
+                    Text(warning).font(.caption).foregroundStyle(.orange)
+                } else if solved {
                     Text("今日阵眼已开，明日再来。").font(.caption)
                 } else {
                     board

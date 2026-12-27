@@ -25,6 +25,20 @@ public final class CultivationSyncCoordinator: ObservableObject {
     /// 日指标写入 Store 后的旁路钩子（由 Composition 接线到 Adventure 等 Feature，避免 Health→Features）。
     public var onMetricsApplied: ((CultivationDayMetrics) -> Void)?
 
+    private var displayDay = CultivationPersistence.dayKey()
+    private var refreshAfterRollover = false
+
+    /// 过午夜不再展示昨日读数。若旧查询尚未返回，等它退出后再发起一次。
+    func invalidateYesterday() {
+        let day = CultivationPersistence.dayKey()
+        guard day != displayDay else { return }
+        displayDay = day
+        todayMetrics = nil
+        activeStatusTags = []
+        lastSyncMessage = nil
+        if isSyncing { refreshAfterRollover = true }
+    }
+
     private let healthStore = HKHealthStore()
     private let cultivationStore: CultivationLocalStore
     private static let didPromptKey = "cultivation.didPromptHealthAuth"
@@ -150,37 +164,63 @@ public final class CultivationSyncCoordinator: ObservableObject {
     }
 
     public func syncTodayFromHealthKit() async {
-        guard HealthKitCultivationService.isAvailable else { return }
-        guard !isSyncing else { return }
+        _ = await refreshHealthData()
+    }
+
+    /// Report the actual fetch and persistence result to the background scheduler.
+    func refreshHealthData() async -> Bool {
+        guard !Task.isCancelled else { return false }
+        if cultivationStore.persistenceWarning != nil {
+            cultivationStore.reloadFromDisk()
+            if let warning = cultivationStore.persistenceWarning {
+                lastSyncMessage = warning
+                return false
+            }
+        }
+        guard HealthKitCultivationService.isAvailable else { return false }
+        invalidateYesterday()
+        guard !isSyncing else { return false }
+        let requestedDay = CultivationPersistence.dayKey()
 
         refreshAuthorizationState()
         // 已弹过授权且未明确拒绝时，允许拉取（读权限无法可靠查询）
         let mayRead = healthAuthorized || (didPromptHealthAuth && !isHealthShareDenied())
         guard mayRead else {
             if !didPromptHealthAuth {
-                lastSyncMessage = "请先沟通灵脉"
+                lastSyncMessage = "请先连接健康数据"
             }
-            return
+            return false
         }
         if !healthAuthorized && mayRead {
             healthAuthorized = true
         }
 
         isSyncing = true
-        defer { isSyncing = false }
+        defer {
+            isSyncing = false
+            if refreshAfterRollover {
+                refreshAfterRollover = false
+                Task { await self.syncTodayFromHealthKit() }
+            }
+        }
 
         do {
-            let day = CultivationPersistence.dayKey()
-            let epoch = cultivationStore.resetGeneration
+            let generation = cultivationStore.resetGeneration
             let metrics = try await HealthKitCultivationService.fetchTodayMetrics(healthStore: healthStore)
-            guard !Task.isCancelled, epoch == cultivationStore.resetGeneration else { return }
-            guard day == CultivationPersistence.dayKey() else {
-                todayMetrics = nil
-                lastSyncMessage = "已跨日，请重新刷新今日气机"
-                return
-            }
+            guard generation == cultivationStore.resetGeneration, requestedDay == CultivationPersistence.dayKey(), !Task.isCancelled else { return false }
             todayMetrics = metrics
+            guard metrics.hasReadings else {
+                activeStatusTags = []
+                lastSyncMessage = metrics.hasDisplayReadings
+                    ? "已同步，今日活动读数为零。"
+                    : "暂未读到今日活动或昨夜睡眠。请稍后刷新，或在健康中检查读取权限。"
+                return true
+            }
             let gained = cultivationStore.applyHealthMetrics(metrics)
+            if let warning = cultivationStore.persistenceWarning {
+                lastSyncMessage = warning
+                return false
+            }
             onMetricsApplied?(metrics)
             NotificationCenter.default.post(
                 name: CultivationSessionEvents.healthMetricsDidApply,
@@ -196,7 +236,11 @@ public final class CultivationSyncCoordinator: ObservableObject {
                 lastSyncMessage = "已与健康数据同步"
             }
             await evaluateTribulationIfNeeded()
+            return !Task.isCancelled && cultivationStore.persistenceWarning == nil
         } catch {
+            guard requestedDay == CultivationPersistence.dayKey(), !Task.isCancelled else { return false }
+            todayMetrics = nil
+            activeStatusTags = []
             lastSyncMessage = CultivationUserFacingMessage.syncFailure(error)
             let text = error.localizedDescription.lowercased()
             let ns = error as NSError
@@ -207,6 +251,7 @@ public final class CultivationSyncCoordinator: ObservableObject {
             if authBlocked {
                 healthAuthorized = false
             }
+            return false
         }
     }
 
@@ -229,24 +274,24 @@ public final class CultivationSyncCoordinator: ObservableObject {
 
         do {
             let started = cultivationStore.tribulationStartedAt
-            let tier = cultivationStore.major
+            let level = cultivationStore.major
             let eval = try await TribulationHealthEvaluator.evaluate(
                 breakingFromMajor: cultivationStore.major,
                 tribulationStartedAt: cultivationStore.tribulationStartedAt,
                 healthStore: healthStore
             )
             guard !Task.isCancelled, cultivationStore.awaitingTribulation,
-                  cultivationStore.major == tier, cultivationStore.tribulationStartedAt == started,
-                  !cultivationStore.isInTribulationLockout else {
-                tribulationEvaluation = nil
-                return
-            }
+                  cultivationStore.major == level, cultivationStore.tribulationStartedAt == started else { return }
             tribulationEvaluation = eval
 
             if eval.isFulfilled {
+                outcomeLevel = level
+                cultivationStore.resolveTribulationSuccess()
                 pendingTribulationOutcome = .success
-                lastSyncMessage = "\(eval.challenge.name)条件圆满，雷劫可破！"
+                lastSyncMessage = "\(eval.challenge.name)已通过，境界已提升"
             } else if eval.didTimeOut {
+                outcomeLevel = level
+                cultivationStore.resolveTribulationFailure()
                 pendingTribulationOutcome = .timeoutFailure
                 lastSyncMessage = "雷劫未应，元气散逸"
             } else {
@@ -260,11 +305,18 @@ public final class CultivationSyncCoordinator: ObservableObject {
         }
     }
 
+    public private(set) var outcomeLevel: Int?
+
     public func clearPendingTribulationOutcome() {
+        outcomeLevel = nil
         pendingTribulationOutcome = nil
     }
 
     public func clearLastSyncMessage() {
+        todayMetrics = nil
+        activeStatusTags = []
+        tribulationEvaluation = nil
+        clearPendingTribulationOutcome()
         lastSyncMessage = nil
     }
 

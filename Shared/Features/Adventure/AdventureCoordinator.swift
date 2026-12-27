@@ -1,5 +1,5 @@
-import Foundation
 import Combine
+import Foundation
 
 /// 本周奇遇：绑定 HealthKit 圆环 / 运动目标。
 public struct AdventureQuest: Identifiable, Sendable, Equatable {
@@ -11,7 +11,7 @@ public struct AdventureQuest: Identifiable, Sendable, Equatable {
 
         public var title: String {
             switch self {
-            case .closeMoveRing: "圆环聚气"
+            case .closeMoveRing: "闭合活动环"
             case .exerciseMinutes: "锻炼达标"
             case .standHours: "站立达标"
             case .sleepHours: "安眠滋元"
@@ -20,7 +20,7 @@ public struct AdventureQuest: Identifiable, Sendable, Equatable {
 
         public var subtitle: String {
             switch self {
-            case .closeMoveRing: "今日闭合任一圆环或消耗 300 活动千卡"
+            case .closeMoveRing: "今日闭合活动能量环（或 ≥300 千卡）"
             case .exerciseMinutes: "今日锻炼 ≥ 30 分钟"
             case .standHours: "今日站立 ≥ 10 小时"
             case .sleepHours: "昨夜睡眠 ≥ 7 小时"
@@ -44,7 +44,6 @@ public final class AdventureCoordinator: ObservableObject {
     public static let shared = AdventureCoordinator()
 
     @Published public private(set) var currentQuest: AdventureQuest?
-    @Published public private(set) var inviteVisible = false
     @Published public private(set) var lastMessage: String?
 
     private let defaultsKey = "adventure.quest.v1"
@@ -53,7 +52,6 @@ public final class AdventureCoordinator: ObservableObject {
         var weekKey: String
         var goalRaw: String
         var rewardClaimed: Bool
-        var inviteDismissedWeek: String?
     }
 
     private init() {
@@ -62,31 +60,30 @@ public final class AdventureCoordinator: ObservableObject {
 
     public func refreshQuestIdentity() {
         let week = Self.weekKey()
-        var p = load() ?? Persisted(weekKey: week, goalRaw: Self.goal(for: week).rawValue, rewardClaimed: false, inviteDismissedWeek: nil)
+        var p = load() ?? Persisted(weekKey: week, goalRaw: Self.goal(for: week).rawValue, rewardClaimed: false)
         if p.weekKey != week {
-            p = Persisted(weekKey: week, goalRaw: Self.goal(for: week).rawValue, rewardClaimed: false, inviteDismissedWeek: p.inviteDismissedWeek)
+            lastMessage = nil
+            p = Persisted(weekKey: week, goalRaw: Self.goal(for: week).rawValue, rewardClaimed: false)
             save(p)
         }
-        if currentQuest?.weekKey != week { lastMessage = nil }
-        let claimed = p.rewardClaimed || CultivationLocalStore.shared.rewards.adventureWeek == week
+        if CultivationLocalStore.shared.claimedWeek == week { p.rewardClaimed = true }
         let goal = AdventureQuest.Goal(rawValue: p.goalRaw) ?? Self.goal(for: week)
         currentQuest = AdventureQuest(
             id: week,
             weekKey: week,
             goal: goal,
-            progress: claimed ? 1 : 0,
-            isComplete: claimed,
-            rewardClaimed: claimed
+            progress: p.rewardClaimed ? 1 : 0,
+            isComplete: p.rewardClaimed,
+            rewardClaimed: p.rewardClaimed
         )
-        inviteVisible = p.inviteDismissedWeek != week
     }
 
     public func updateProgress(with metrics: CultivationDayMetrics) {
         refreshQuestIdentity()
-        guard var quest = currentQuest, !quest.rewardClaimed else { return }
+        guard var quest = currentQuest else { return }
         let (progress, complete) = Self.evaluate(goal: quest.goal, metrics: metrics)
-        quest.progress = progress
-        quest.isComplete = complete
+        quest.progress = quest.rewardClaimed ? 1 : progress
+        quest.isComplete = quest.rewardClaimed || complete
         currentQuest = quest
 
         if complete, !quest.rewardClaimed {
@@ -94,32 +91,27 @@ public final class AdventureCoordinator: ObservableObject {
         }
     }
 
-    public func dismissInvite() {
-        var p = load() ?? Persisted(weekKey: Self.weekKey(), goalRaw: currentQuest?.goal.rawValue ?? "closeMoveRing", rewardClaimed: false, inviteDismissedWeek: nil)
-        p.inviteDismissedWeek = Self.weekKey()
-        save(p)
-        inviteVisible = false
-    }
-
     public func claimRewardIfNeeded() {
         guard var quest = currentQuest, quest.isComplete, !quest.rewardClaimed else { return }
         let store = CultivationLocalStore.shared
-        guard quest.weekKey == Self.weekKey() else { return }
-        store.claimAdventure(week: quest.weekKey)
-        let reward = store.rewards.adventureAmount ?? 0
+        let reward = CultivationSpiritFormulas.adventureRewardSpirit(
+            majorLevel: store.major,
+            minorLevel: store.minor
+        )
+        guard store.claimAdventure(week: quest.weekKey, reward: reward) else { return }
         quest.rewardClaimed = true
         currentQuest = quest
-        var p = load() ?? Persisted(weekKey: quest.weekKey, goalRaw: quest.goal.rawValue, rewardClaimed: true, inviteDismissedWeek: nil)
+        var p = load() ?? Persisted(weekKey: quest.weekKey, goalRaw: quest.goal.rawValue, rewardClaimed: true)
         p.rewardClaimed = true
         save(p)
-        lastMessage = reward == 0 ? "奇遇圆满" : "奇遇圆满，灵力 +\(Int(reward))"
+        lastMessage = "奇遇圆满，灵力 +\(Int(reward))"
     }
 
     private static func evaluate(goal: AdventureQuest.Goal, metrics: CultivationDayMetrics) -> (Double, Bool) {
         switch goal {
         case .closeMoveRing:
             let p = min(1, metrics.activeKcal / 300)
-            return metrics.anyRingClosedToday ? (1, true) : (p, p >= 1)
+            return (metrics.moveRingClosed ? 1 : p, metrics.moveRingClosed || metrics.activeKcal >= 300)
         case .exerciseMinutes:
             let p = min(1, metrics.exerciseMinutes / 30)
             return (p, metrics.exerciseMinutes >= 30)

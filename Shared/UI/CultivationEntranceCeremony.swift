@@ -1,7 +1,7 @@
 import Combine
 import SwiftUI
 
-/// 洞府入场微仪式：完整入场 ≤1s 可点；短时回访淡入；减弱动态效果仅 opacity。
+/// 首页内容立即可操作，减弱动态效果时跳过淡入。
 @MainActor
 public final class CultivationEntranceController: ObservableObject {
     public enum Mode: Equatable {
@@ -31,18 +31,12 @@ public final class CultivationEntranceController: ObservableObject {
         guard !playedThisActivation else { return }
         playedThisActivation = true
 
-        if isUITestOrPreview {
+        if isUITestOrPreview || reduceMotion {
             snapInstant()
             return
         }
 
         let full = !forceBrief && CultivationOnboardingFlags.shouldPlayFullEntrance()
-        if reduceMotion {
-            mode = full ? .full : .brief
-            playReduceMotion(full: full)
-            return
-        }
-
         if full {
             mode = .full
             CultivationOnboardingFlags.recordFullEntrance()
@@ -65,43 +59,15 @@ public final class CultivationEntranceController: ObservableObject {
         allowsInteraction = true
     }
 
-    private func playReduceMotion(full: Bool) {
-        sealReady = false
-        titleReady = false
-        contentReady = false
-        allowsInteraction = true
-        let fade: Double = full ? 0.35 : 0.2
-        withAnimation(.easeOut(duration: fade)) {
-            sealReady = true
-            titleReady = true
-            contentReady = true
-        }
-        if full { CultivationOnboardingFlags.recordFullEntrance() }
-    }
-
     private func playFull() {
         sealReady = false
         titleReady = false
         contentReady = false
-        // 印玺出现即可点主 CTA，不必等内容淡入完
-        allowsInteraction = false
-
-        // 0–180ms：内容透明
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
-            withAnimation(.easeOut(duration: 0.34)) {
-                self.sealReady = true
-            }
-            self.allowsInteraction = true
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.40) {
-            withAnimation(.easeOut(duration: 0.30)) {
-                self.titleReady = true
-            }
-        }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.60) {
-            withAnimation(.easeOut(duration: 0.30)) {
-                self.contentReady = true
-            }
+        allowsInteraction = true
+        withAnimation(.easeOut(duration: 0.22)) {
+            sealReady = true
+            titleReady = true
+            contentReady = true
         }
     }
 

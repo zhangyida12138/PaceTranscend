@@ -13,16 +13,19 @@ public struct TribulationProgressView: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 6) {
-                Label(challenge.name, systemImage: "cloud.bolt.fill")
-                    .cultivationDisplayFont(.headline, weight: .semibold)
+            HStack {
+                Image(systemName: "cloud.bolt.fill")
                     .foregroundStyle(realm.primary)
-                Label("难度 \(challenge.difficultyStars) / 9", systemImage: "star.fill")
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(CultivationChrome.gold)
-                Text(challenge.subtitle)
-                    .font(.caption)
-                    .fixedSize(horizontal: false, vertical: true)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 4) {
+                        Text(challenge.name)
+                            .cultivationDisplayFont(.headline, weight: .semibold)
+                        difficultyStars
+                    }
+                    Text(challenge.subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
 
             if isLockedOut, let days = lockoutDaysRemaining {
@@ -75,5 +78,12 @@ public struct TribulationProgressView: View {
             }
         }
         .cultivationInsetCard()
+    }
+
+    private var difficultyStars: some View {
+        Label("\(challenge.difficultyStars)", systemImage: "star.fill")
+            .font(.caption2)
+            .foregroundStyle(realm.secondary)
+            .accessibilityLabel("难度 \(challenge.difficultyStars) 星")
     }
 }

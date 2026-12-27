@@ -10,6 +10,22 @@ final class CultivationSpiritFormulasTests: XCTestCase {
         XCTAssertEqual(CultivationSpiritFormulas.rawActiveSpirit(from: inputs), 170, accuracy: 0.001)
     }
 
+    func testActivitySourcesIncludeFractionalReadings() {
+        let inputs = ActiveSpiritInputs(activeKcal: 10.5, exerciseMinutes: 1.5, steps: 2999)
+        let sources = ActivitySpiritBreakdown(inputs)
+        XCTAssertEqual(sources.energy, 10.5)
+        XCTAssertEqual(sources.exercise, 7.5)
+        XCTAssertEqual(sources.walking, 40)
+        XCTAssertEqual(sources.total, 58)
+        XCTAssertEqual(sources.total, CultivationSpiritFormulas.rawActiveSpirit(from: inputs))
+    }
+
+    func testNextStepMilestone() {
+        for (steps, remaining) in [(0, 1000), (999, 1), (1000, 1000), (1001, 999), (12999, 1)] {
+            XCTAssertEqual(ActivitySpiritBreakdown.stepsRemaining(steps), remaining)
+        }
+    }
+
     func testStepsFloorPerThousand() {
         let inputs = ActiveSpiritInputs(activeKcal: 0, exerciseMinutes: 0, steps: 1999)
         XCTAssertEqual(CultivationSpiritFormulas.rawActiveSpirit(from: inputs), 20, accuracy: 0.001)
@@ -256,6 +272,200 @@ final class ActivitySettlementTests: XCTestCase {
     }
 }
 
+final class SampleCoverageTests: XCTestCase {
+    private func date(_ seconds: Double) -> Date { Date(timeIntervalSince1970: seconds) }
+
+    func testOverlappingSourcesAndDuplicates() {
+        XCTAssertEqual(CultivationSpiritFormulas.coveredSeconds([
+            (date(5), date(15)), (date(0), date(10)), (date(5), date(15))
+        ]), 15)
+    }
+
+    func testGapsAndInvalidSamples() {
+        XCTAssertEqual(CultivationSpiritFormulas.coveredSeconds([
+            (date(0), date(3)), (date(5), date(7)), (date(8), date(6))
+        ]), 5)
+    }
+
+    func testEmptyCoverage() {
+        XCTAssertEqual(CultivationSpiritFormulas.coveredSeconds([]), 0)
+    }
+}
+
+final class PracticeProgressTests: XCTestCase {
+    func testSleepOnlyDoesNotInventZeroActivity() {
+        let metrics = CultivationDayMetrics(lastNightSleepHours: 8)
+        XCTAssertTrue(metrics.hasReadings)
+        for metric in PracticeMetric.allCases {
+            XCTAssertNil(metric.reading(metrics))
+        }
+        XCTAssertEqual(metrics.steps, 0)
+    }
+
+    func testPartialActivityDistinguishesZeroAndMissing() {
+        let zero = CultivationDayMetrics(steps: 0)
+        XCTAssertTrue(zero.hasDisplayReadings)
+        XCTAssertFalse(zero.hasReadings)
+        XCTAssertFalse(CultivationDayMetrics().hasDisplayReadings)
+        var metrics = CultivationDayMetrics(activeKcal: 31.6, exerciseMinutes: 0)
+        XCTAssertEqual(PracticeMetric.energy.reading(metrics), 31)
+        XCTAssertEqual(PracticeMetric.exercise.reading(metrics), 0)
+        XCTAssertNil(PracticeMetric.steps.reading(metrics))
+        metrics.steps = 0
+        XCTAssertEqual(PracticeMetric.steps.reading(metrics), 0)
+    }
+
+    func testHistoryPagesAcrossBothClockChangesAndNewYear() throws {
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))
+        let now = try XCTUnwrap(cal.date(from: DateComponents(year: 2027, month: 1, day: 2, hour: 11)))
+        var end = now
+        var dates = Set<Date>()
+        for offset in 0...PracticePeriod.maxOffset {
+            let page = PracticePeriod(now: now, weeksAgo: offset, calendar: cal)
+            XCTAssertEqual(page.end, end)
+            XCTAssertEqual(page.dates.count, 7)
+            for date in page.dates {
+                XCTAssertEqual(cal.startOfDay(for: date), date)
+                XCTAssertTrue(dates.insert(date).inserted)
+            }
+            end = try XCTUnwrap(page.dates.first)
+        }
+        XCTAssertEqual(dates.count, 364)
+        XCTAssertEqual(cal.dateComponents([.day], from: end, to: cal.startOfDay(for: now)).day, 363)
+    }
+
+    func testDailyTargetsUseMatchingReadings() {
+        let metrics = CultivationDayMetrics(activeKcal: 210.5, exerciseMinutes: 29.9, steps: 4130)
+        XCTAssertEqual(PracticeMetric.steps.reading(metrics), 4130)
+        XCTAssertEqual(PracticeMetric.exercise.reading(metrics), 29)
+        XCTAssertEqual(PracticeMetric.energy.reading(metrics), 210)
+    }
+
+    func testMissingDaysAreExcludedAndZeroIsIncluded() {
+        let values: [Int?] = [nil, 0, 3000, 6000]
+        let days = values.enumerated().map { index, value in
+            PracticeDay(date: Date(timeIntervalSince1970: Double(index) * 86400), value: value)
+        }
+        let summary = PracticeDay.summary(days, goal: 3000)
+        XCTAssertEqual(summary.average, 3000)
+        XCTAssertEqual(summary.reached, 2)
+        XCTAssertEqual(summary.count, 3)
+    }
+
+    func testWeekCrossesCalendarYear() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+        let today = calendar.date(from: DateComponents(year: 2026, month: 1, day: 2, hour: 16))!
+        let dates = PracticeDay.lastWeek(ending: today, calendar: calendar)
+        XCTAssertEqual(dates.map { calendar.component(.day, from: $0) }, [27, 28, 29, 30, 31, 1, 2])
+    }
+
+    func testEmptyWeek() {
+        let summary = PracticeDay.summary([], goal: 100)
+        XCTAssertEqual(summary.count, 0)
+        XCTAssertEqual(summary.average, 0)
+        XCTAssertEqual(summary.reached, 0)
+    }
+}
+
+final class RetreatProgressTests: XCTestCase {
+    func testGoalOnlySignalsOnceAcrossPauseAndResume() {
+        var progress = RetreatProgress(targetMinutes: 5)
+        XCTAssertFalse(progress.updateGoal(elapsed: 299.9))
+        XCTAssertTrue(progress.updateGoal(elapsed: 300))
+        XCTAssertFalse(progress.updateGoal(elapsed: 300))
+        XCTAssertFalse(progress.updateGoal(elapsed: 310))
+        XCTAssertTrue(progress.reached)
+    }
+
+    func testOpenAndInvalidGoalsRemainSilent() {
+        for minutes in [0, -1, Int.max] {
+            var progress = RetreatProgress(targetMinutes: minutes)
+            XCTAssertFalse(progress.updateGoal(elapsed: 7200))
+            XCTAssertFalse(progress.reached)
+        }
+    }
+
+    func testPauseAndSavedWorkoutOnlyCreditRemainder() throws {
+        var progress = RetreatProgress()
+        XCTAssertNil(progress.takeDelta(elapsed: 10, energy: 3, flush: false))
+        let pause = try XCTUnwrap(progress.takeDelta(elapsed: 12, energy: 4, flush: true))
+        XCTAssertEqual(pause.minutes, 0.2, accuracy: 0.001)
+        XCTAssertEqual(pause.kcal, 4)
+        XCTAssertNil(progress.takeDelta(elapsed: 12, energy: 4, flush: true))
+        let live = try XCTUnwrap(progress.takeDelta(elapsed: 27, energy: 9, flush: false))
+        XCTAssertEqual(live.minutes, 0.25)
+        XCTAssertEqual(live.kcal, 5)
+        let saved = try XCTUnwrap(progress.takeDelta(elapsed: 27, energy: 9.5, flush: true))
+        XCTAssertEqual(saved.kcal, 0.5)
+        XCTAssertEqual(saved.minutes, 0)
+        XCTAssertNil(progress.takeDelta(elapsed: 27, energy: 9.5, flush: true))
+    }
+
+    func testReversedOrInvalidSamplesNeverLowerCredit() throws {
+        var progress = RetreatProgress()
+        _ = progress.takeDelta(elapsed: 30, energy: 20, flush: false)
+        XCTAssertNil(progress.takeDelta(elapsed: 10, energy: 5, flush: true))
+        XCTAssertNil(progress.takeDelta(elapsed: .infinity, energy: 55, flush: true))
+        let delta = try XCTUnwrap(progress.takeDelta(elapsed: 36, energy: 21, flush: true))
+        XCTAssertEqual(delta.minutes, 0.1, accuracy: 0.001)
+        XCTAssertEqual(delta.kcal, 1)
+    }
+}
+
+final class MountainJourneyTests: XCTestCase {
+    func testLeapMonthStopsAtNextMidnight() throws {
+        let zone = try XCTUnwrap(TimeZone(identifier: "Asia/Shanghai"))
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let march = try XCTUnwrap(calendar.date(from: DateComponents(year: 2024, month: 3, day: 1)))
+        let feb = JourneyMonth(now: march, monthsAgo: 1, timeZone: zone)
+        XCTAssertEqual(feb.dates.count, 29)
+        XCTAssertEqual(feb.leadingBlanks, 3)
+        XCTAssertEqual(feb.end, march)
+        XCTAssertEqual(JourneyMonth(now: march, monthsAgo: 0, timeZone: zone).dates, [march])
+    }
+
+    func testRouteThresholdsAndCompletion() {
+        for (index, stop) in JourneyStop.route.enumerated() {
+            let before = MountainJourney(days: [.init(date: Date(), value: stop.steps - 1)])
+            XCTAssertEqual(before.next, stop)
+            XCTAssertLessThan(before.fraction, 1)
+            let arrived = MountainJourney(days: [.init(date: Date(), value: stop.steps)])
+            XCTAssertEqual(arrived.current, stop)
+            XCTAssertEqual(arrived.unlocked, index + 1)
+            XCTAssertEqual(arrived.fraction, index == 7 ? 1 : 0)
+        }
+    }
+
+    func testMissingAndZeroBreakWalkingRun() {
+        let values: [Int?] = [1, 2, nil, 3, 0, 4, 5, 6]
+        let data = MountainJourney(days: values.enumerated().map {
+            PracticeDay(date: Date(timeIntervalSince1970: Double($0.offset)*86400), value: $0.element)
+        })
+        XCTAssertEqual(data.longestRun, 3)
+        XCTAssertEqual(data.bestDay?.value, 6)
+        XCTAssertEqual(data.steps, 21)
+        XCTAssertNil(data.current)
+        XCTAssertEqual(data.fraction, 0.021, accuracy: 0.0001)
+    }
+
+    func testTwelveMonthsCoverYearBoundaryAndLocalMidnights() throws {
+        let zone = try XCTUnwrap(TimeZone(identifier: "America/Los_Angeles"))
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = zone
+        let now = try XCTUnwrap(calendar.date(from: DateComponents(year: 2027, month: 1, day: 16, hour: 15)))
+        var boundary = now
+        for index in 0...11 {
+            let month = JourneyMonth(now: now, monthsAgo: index, timeZone: zone)
+            XCTAssertEqual(month.end, boundary)
+            XCTAssertTrue(month.dates.allSatisfy { calendar.startOfDay(for: $0) == $0 && $0 < boundary })
+            boundary = try XCTUnwrap(month.dates.first)
+        }
+    }
+}
+
 final class DailySealTests: XCTestCase {
     func testEveryPuzzleHasALegalSolution() {
         let seals = DailySealPuzzle.Seal.allCases
@@ -288,17 +498,5 @@ final class DailySealTests: XCTestCase {
         XCTAssertFalse(puzzle.solves([]))
         XCTAssertEqual(DailySealPuzzle.reward(need: 100), 10)
         XCTAssertEqual(DailySealPuzzle.reward(need: 5000), 150)
-    }
-
-    func testReceiptsMergeIndependentlyAndRoundTrip() throws {
-        var phone = CultivationRewards(sealDay: "2026-12-28", sealAmount: 10)
-        let watch = CultivationRewards(sealDay: "2026-12-27", sealAmount: 11,
-                                       adventureWeek: "2026-W52", adventureAmount: 80)
-        phone.merge(watch)
-        XCTAssertEqual(phone.sealDay, "2026-12-28")
-        XCTAssertEqual(phone.sealAmount, 10)
-        XCTAssertEqual(phone.adventureAmount, 80)
-        let data = try JSONEncoder().encode(phone)
-        XCTAssertEqual(try JSONDecoder().decode(CultivationRewards.self, from: data), phone)
     }
 }

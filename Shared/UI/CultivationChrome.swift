@@ -254,3 +254,19 @@ public extension View {
         font(.system(style, design: .serif).weight(weight))
     }
 }
+
+struct PracticeBar: View {
+    let ratio: Double
+    let accent: Color
+
+    var body: some View {
+        GeometryReader { proxy in
+            Capsule().fill(accent.opacity(0.14))
+                .overlay(alignment: .leading) {
+                    Capsule()
+                        .fill(LinearGradient(colors: [accent.opacity(0.7), accent], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: proxy.size.width * CGFloat(ratio))
+                }
+        }
+    }
+}
