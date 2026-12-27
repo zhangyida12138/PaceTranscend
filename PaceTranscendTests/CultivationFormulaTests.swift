@@ -255,3 +255,50 @@ final class ActivitySettlementTests: XCTestCase {
         }
     }
 }
+
+final class DailySealTests: XCTestCase {
+    func testEveryPuzzleHasALegalSolution() {
+        let seals = DailySealPuzzle.Seal.allCases
+        var targets = Set<Int>()
+        let calendar = Calendar(identifier: .gregorian)
+        let start = calendar.date(from: DateComponents(year: 2028, month: 1, day: 1, hour: 12))!
+        for offset in 0..<366 {
+            let date = calendar.date(byAdding: .day, value: offset, to: start)!
+            let puzzle = DailySealPuzzle(day: CultivationPersistence.dayKey(for: date))
+            XCTAssertEqual(puzzle, DailySealPuzzle(day: puzzle.day))
+            targets.insert(puzzle.target)
+            var found = false
+            for a in seals {
+                for b in seals {
+                    for c in seals where puzzle.solves([a, b, c]) {
+                        XCTAssertEqual(Set([a, b, c]).count, 3)
+                        found = true
+                    }
+                }
+            }
+            XCTAssertTrue(found)
+        }
+        XCTAssertGreaterThan(targets.count, 15)
+    }
+
+    func testInvalidMovesAndRewardCurve() {
+        let puzzle = DailySealPuzzle(day: "2026-12-28")
+        XCTAssertNil(puzzle.value([.spring, .spring]))
+        XCTAssertNil(puzzle.value([.twins, .trinity, .spring, .eclipse]))
+        XCTAssertFalse(puzzle.solves([]))
+        XCTAssertEqual(DailySealPuzzle.reward(need: 100), 10)
+        XCTAssertEqual(DailySealPuzzle.reward(need: 5000), 150)
+    }
+
+    func testReceiptsMergeIndependentlyAndRoundTrip() throws {
+        var phone = CultivationRewards(sealDay: "2026-12-28", sealAmount: 10)
+        let watch = CultivationRewards(sealDay: "2026-12-27", sealAmount: 11,
+                                       adventureWeek: "2026-W52", adventureAmount: 80)
+        phone.merge(watch)
+        XCTAssertEqual(phone.sealDay, "2026-12-28")
+        XCTAssertEqual(phone.sealAmount, 10)
+        XCTAssertEqual(phone.adventureAmount, 80)
+        let data = try JSONEncoder().encode(phone)
+        XCTAssertEqual(try JSONDecoder().decode(CultivationRewards.self, from: data), phone)
+    }
+}

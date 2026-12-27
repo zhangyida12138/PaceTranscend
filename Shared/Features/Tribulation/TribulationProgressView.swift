@@ -13,35 +13,34 @@ public struct TribulationProgressView: View {
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Image(systemName: "cloud.bolt.fill")
+            VStack(alignment: .leading, spacing: 6) {
+                Label(challenge.name, systemImage: "cloud.bolt.fill")
+                    .cultivationDisplayFont(.headline, weight: .semibold)
                     .foregroundStyle(realm.primary)
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 4) {
-                        Text(challenge.name)
-                            .cultivationDisplayFont(.headline, weight: .semibold)
-                        difficultyStars
-                    }
-                    Text(challenge.subtitle)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+                Label("难度 \(challenge.difficultyStars) / 9", systemImage: "star.fill")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(CultivationChrome.gold)
+                Text(challenge.subtitle)
+                    .font(.caption)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             if isLockedOut, let days = lockoutDaysRemaining {
                 Text("心魔未消，\(days) 日后方可再渡雷劫。")
                     .font(.caption)
                     .foregroundStyle(.orange)
-            } else if let eval = evaluation {
+            } else if let eval = evaluation, eval.challenge.tier == challenge.tier {
                 ProgressView(value: eval.progress)
+                    .progressViewStyle(.linear)
+                    .accessibilityLabel("雷劫进度")
                     .tint(realm.primary)
                 Text(String(format: "劫数进度 %.0f%%", eval.progress * 100))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(.secondary)
-                ForEach(eval.detailLines, id: \.self) { line in
-                    Text(line)
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
+                ForEach(eval.detailLines.indices, id: \.self) { index in
+                    Text(eval.detailLines[index])
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
                 if eval.isFulfilled {
                     Label("条件已圆满，雷劫可破！", systemImage: "checkmark.seal.fill")
@@ -76,15 +75,5 @@ public struct TribulationProgressView: View {
             }
         }
         .cultivationInsetCard()
-    }
-
-    private var difficultyStars: some View {
-        HStack(spacing: 2) {
-            ForEach(0..<challenge.difficultyStars, id: \.self) { _ in
-                Image(systemName: "star.fill")
-                    .font(.system(size: 8))
-                    .foregroundStyle(realm.secondary)
-            }
-        }
     }
 }

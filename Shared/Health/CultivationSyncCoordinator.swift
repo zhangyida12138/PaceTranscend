@@ -170,15 +170,23 @@ public final class CultivationSyncCoordinator: ObservableObject {
         defer { isSyncing = false }
 
         do {
+            let day = CultivationPersistence.dayKey()
+            let epoch = cultivationStore.resetGeneration
             let metrics = try await HealthKitCultivationService.fetchTodayMetrics(healthStore: healthStore)
+            guard !Task.isCancelled, epoch == cultivationStore.resetGeneration else { return }
+            guard day == CultivationPersistence.dayKey() else {
+                todayMetrics = nil
+                lastSyncMessage = "已跨日，请重新刷新今日气机"
+                return
+            }
             todayMetrics = metrics
+            let gained = cultivationStore.applyHealthMetrics(metrics)
             onMetricsApplied?(metrics)
             NotificationCenter.default.post(
                 name: CultivationSessionEvents.healthMetricsDidApply,
                 object: metrics
             )
 
-            let gained = cultivationStore.applyHealthMetrics(metrics)
             rebuildStatusTags(metrics: metrics)
             if let retention = cultivationStore.lastRetentionMessage {
                 lastSyncMessage = retention
@@ -220,11 +228,19 @@ public final class CultivationSyncCoordinator: ObservableObject {
         cultivationStore.markAwaitingTribulation()
 
         do {
+            let started = cultivationStore.tribulationStartedAt
+            let tier = cultivationStore.major
             let eval = try await TribulationHealthEvaluator.evaluate(
                 breakingFromMajor: cultivationStore.major,
                 tribulationStartedAt: cultivationStore.tribulationStartedAt,
                 healthStore: healthStore
             )
+            guard !Task.isCancelled, cultivationStore.awaitingTribulation,
+                  cultivationStore.major == tier, cultivationStore.tribulationStartedAt == started,
+                  !cultivationStore.isInTribulationLockout else {
+                tribulationEvaluation = nil
+                return
+            }
             tribulationEvaluation = eval
 
             if eval.isFulfilled {

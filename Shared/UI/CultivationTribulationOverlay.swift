@@ -6,11 +6,15 @@ public struct CultivationTribulationOverlayModifier: ViewModifier {
     @ObservedObject var store: CultivationLocalStore
     @Binding var isPresented: Bool
     @Binding var outcome: TribulationOutcome
+    @State private var evaluatedStart: Date?
+    @State private var evaluatedMajor = 0
 
     public func body(content: Content) -> some View {
         content
             .onChange(of: sync.pendingTribulationOutcome) { _, pending in
                 guard let pending else { return }
+                evaluatedStart = store.tribulationStartedAt
+                evaluatedMajor = store.major
                 outcome = pending
                 isPresented = true
             }
@@ -18,16 +22,18 @@ public struct CultivationTribulationOverlayModifier: ViewModifier {
                 if isPresented {
                     TribulationOutcomeOverlay(
                         outcome: outcome,
-                        breakingFromMajor: store.major,
+                        breakingFromMajor: evaluatedMajor,
                         isPresented: $isPresented,
                         onFinished: {
+                            defer { sync.clearPendingTribulationOutcome() }
+                            guard store.awaitingTribulation, evaluatedMajor == store.major,
+                                  evaluatedStart == store.tribulationStartedAt else { return }
                             switch outcome {
                             case .success:
                                 store.resolveTribulationSuccess()
                             case .failure, .timeoutFailure:
                                 store.resolveTribulationFailure()
                             }
-                            sync.clearPendingTribulationOutcome()
                         }
                     )
                 }

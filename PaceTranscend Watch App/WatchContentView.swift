@@ -194,6 +194,8 @@ struct WatchContentView: View {
                     }
                     .cultivationContentShell(mist: accent, major: store.majorRealm)
                     .cultivationEntranceContent(entrance)
+                    DailySealPanel()
+                        .cultivationEntranceContent(entrance)
                     CultivationSyncStatusBanner(compact: true)
                 }
                 .padding(.horizontal, 4)

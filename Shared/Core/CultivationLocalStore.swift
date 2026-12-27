@@ -48,6 +48,7 @@ public final class CultivationLocalStore: ObservableObject {
         let hrv: Double?
     }
     private var dayBaseline: DayBaseline?
+    @Published private(set) var rewards = CultivationRewards()
 
     private struct Snapshot: Codable, Equatable {
         var major: Int
@@ -75,6 +76,7 @@ public final class CultivationLocalStore: ObservableObject {
         var dailyBaseGrantedToday: Bool
         var sleepInsightRolledToday: Bool
         var dayBaseline: DayBaseline?
+        var rewards: CultivationRewards
         var tribulationCarrySpirit: Double
         var consecutiveRingDays: Int
         var lastStreakRewardTier: Int
@@ -114,6 +116,7 @@ public final class CultivationLocalStore: ObservableObject {
             dailyBaseGrantedToday: Bool = false,
             sleepInsightRolledToday: Bool = false,
             dayBaseline: DayBaseline? = nil,
+            rewards: CultivationRewards = CultivationRewards(),
             tribulationCarrySpirit: Double = 0,
             consecutiveRingDays: Int = 0,
             lastStreakRewardTier: Int = 0,
@@ -149,6 +152,7 @@ public final class CultivationLocalStore: ObservableObject {
             self.dailyBaseGrantedToday = dailyBaseGrantedToday
             self.sleepInsightRolledToday = sleepInsightRolledToday
             self.dayBaseline = dayBaseline
+            self.rewards = rewards
             self.tribulationCarrySpirit = tribulationCarrySpirit
             self.consecutiveRingDays = consecutiveRingDays
             self.lastStreakRewardTier = lastStreakRewardTier
@@ -185,6 +189,7 @@ public final class CultivationLocalStore: ObservableObject {
             meridianPenaltyAppliedToday = try c.decodeIfPresent(Bool.self, forKey: .meridianPenaltyAppliedToday) ?? false
             demotionAppliedForStreakKey = try c.decodeIfPresent(String.self, forKey: .demotionAppliedForStreakKey)
             dailyBaseGrantedToday = try c.decodeIfPresent(Bool.self, forKey: .dailyBaseGrantedToday) ?? false
+            rewards = try c.decodeIfPresent(CultivationRewards.self, forKey: .rewards) ?? CultivationRewards()
             dayBaseline = try c.decodeIfPresent(DayBaseline.self, forKey: .dayBaseline)
             sleepInsightRolledToday = try c.decodeIfPresent(Bool.self, forKey: .sleepInsightRolledToday) ?? false
             tribulationCarrySpirit = try c.decodeIfPresent(Double.self, forKey: .tribulationCarrySpirit) ?? 0
@@ -219,6 +224,7 @@ public final class CultivationLocalStore: ObservableObject {
     private var stateUpdatedAt: Date = .distantPast
     /// 显式重置世代（重开仙途 +1）；跨端同步时优先于境界高低。
     private var syncEpoch: Int = 0
+    var resetGeneration: Int { syncEpoch }
     /// 已发放 VO2 提升奖励的峰值（跨日保留）。
     private var creditedVO2Max: Double = 0
     /// 导入远端快照时抑制中间 save，避免 LWW 时间戳被冲掉或回推伴侣。
@@ -256,7 +262,7 @@ public final class CultivationLocalStore: ObservableObject {
         guard let snap = try? decoder.decode(Snapshot.self, from: data) else { return .decodeFailed }
         if snap.syncEpoch > syncEpoch {
             suppressPersistence = true
-            applySnapshot(snap, rollDay: false)
+            applySnapshot(snap, rollDay: true)
             suppressPersistence = false
             persistSnapshot(makeSnapshot(updatedAt: stateUpdatedAt), notifyCompanion: false)
             return .applied
@@ -273,7 +279,8 @@ public final class CultivationLocalStore: ObservableObject {
             return .rejectedStaleOrEqual
         }
         suppressPersistence = true
-        applySnapshot(snap, rollDay: false)
+        applySnapshot(snap, rollDay: true)
+        rewards.merge(local.rewards)
         suppressPersistence = false
         persistSnapshot(makeSnapshot(updatedAt: stateUpdatedAt), notifyCompanion: false)
         return .applied
@@ -612,11 +619,35 @@ public final class CultivationLocalStore: ObservableObject {
         return totalGain
     }
 
+    var isAtSummit: Bool {
+        major == CultivationCurve.maxMajor && minor == CultivationCurve.maxMinor && progressUnit >= 1
+    }
+
+    func solveSeal(day: String, path: [DailySealPuzzle.Seal]) {
+        guard day == CultivationPersistence.dayKey(), (rewards.sealDay ?? "") < day,
+              DailySealPuzzle(day: day).solves(path) else { return }
+        let amount = isAtSummit ? 0 : DailySealPuzzle.reward(need: expRequiredNow())
+        rewards.sealDay = day
+        rewards.sealAmount = amount
+        if amount > 0 { gainSpirit(amount) } else { save() }
+    }
+
+    func claimAdventure(week: String) {
+        guard (rewards.adventureWeek ?? "") < week else { return }
+        let amount = isAtSummit ? 0 : CultivationSpiritFormulas.adventureRewardSpirit(
+            majorLevel: major, minorLevel: minor
+        )
+        rewards.adventureWeek = week
+        rewards.adventureAmount = amount
+        if amount > 0 { gainSpirit(amount) } else { save() }
+    }
+
     public func resetProgress() {
         major = 1
         minor = 1
         experience = 0
         awaitingTribulation = false
+        rewards = CultivationRewards()
         syncDayKey = nil
         creditedActiveKcal = 0
         creditedSteps = 0
@@ -839,6 +870,7 @@ public final class CultivationLocalStore: ObservableObject {
         dailyBaseGrantedToday = snap.dailyBaseGrantedToday
         sleepInsightRolledToday = snap.sleepInsightRolledToday
         dayBaseline = snap.dayBaseline
+        rewards = snap.rewards
         tribulationCarrySpirit = max(0, snap.tribulationCarrySpirit)
         consecutiveRingDays = max(0, snap.consecutiveRingDays)
         lastStreakRewardTier = max(0, snap.lastStreakRewardTier)
@@ -900,6 +932,7 @@ public final class CultivationLocalStore: ObservableObject {
             dailyBaseGrantedToday: dailyBaseGrantedToday,
             sleepInsightRolledToday: sleepInsightRolledToday,
             dayBaseline: dayBaseline,
+            rewards: rewards,
             tribulationCarrySpirit: tribulationCarrySpirit,
             consecutiveRingDays: consecutiveRingDays,
             lastStreakRewardTier: lastStreakRewardTier,

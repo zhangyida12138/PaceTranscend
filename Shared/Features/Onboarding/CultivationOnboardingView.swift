@@ -12,14 +12,15 @@ public struct CultivationOnboardingView: View {
     }
     #else
     @State private var page = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     public var body: some View {
         ZStack {
             CultivationChrome.ink.ignoresSafeArea()
             TabView(selection: $page) {
-                brandPage.tag(0)
-                mappingPage.tag(1)
-                pledgePage.tag(2)
+                scrollablePage(brandPage).tag(0)
+                scrollablePage(mappingPage).tag(1)
+                scrollablePage(pledgePage).tag(2)
             }
             .tabViewStyle(.page(indexDisplayMode: .always))
             .environment(\.colorScheme, .dark)
@@ -43,7 +44,7 @@ public struct CultivationOnboardingView: View {
                 Text("步履飞升")
                     .cultivationDisplayFont(.headline, weight: .semibold)
                     .foregroundStyle(CultivationChrome.solidLabel)
-                Text("把自律变成仙力。沟通灵脉后，步履与睡眠将化为修为。")
+                Text("连接健康数据，以步履和睡眠修行。跳过也可挑战每日灵阵。")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -70,7 +71,8 @@ public struct CultivationOnboardingView: View {
                     CultivationOnboardingFlags.markCompleted()
                     onSkip()
                 }
-                .font(.caption2)
+                .disabled(sync.isRequestingHealthAccess)
+                .font(.caption)
                 .foregroundStyle(CultivationChrome.gold)
             }
             .padding(8)
@@ -78,6 +80,15 @@ public struct CultivationOnboardingView: View {
         .environment(\.colorScheme, .dark)
     }
     #else
+    private func scrollablePage<Content: View>(_ content: Content) -> some View {
+        GeometryReader { geometry in
+            ScrollView {
+                content.frame(minHeight: geometry.size.height)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+        }
+    }
+
     private var brandPage: some View {
         VStack(spacing: 16) {
             Spacer(minLength: 20)
@@ -117,16 +128,16 @@ public struct CultivationOnboardingView: View {
 
             Spacer()
             Button {
-                withAnimation { page = 1 }
+                withAnimation(reduceMotion ? nil : .easeInOut) { page = 1 }
             } label: {
-                Text("下一页")
+                Text("了解修行方式")
             }
             .buttonStyle(CultivationPrimaryButtonStyle(accent: MajorRealm.qiIntroduction.primary))
             .padding(.horizontal, 24)
             .padding(.bottom, 36)
         }
         .padding(.horizontal, 20)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 
     private var mappingPage: some View {
@@ -142,31 +153,31 @@ public struct CultivationOnboardingView: View {
                 .multilineTextAlignment(.center)
 
             VStack(alignment: .leading, spacing: 16) {
-                mappingRow(symbol: "figure.walk", title: "步履 / 摄气", body: "化为灵力")
-                mappingRow(symbol: "moon.zzz", title: "睡眠", body: "滋养心境倍率")
-                mappingRow(symbol: "cloud.bolt", title: "圆满", body: "感应渡劫突破")
+                mappingRow(symbol: "figure.walk", title: "步履摄气", body: "每满 1000 步，获得 20 点基础灵力")
+                mappingRow(symbol: "moon.zzz", title: "每日灵阵", body: "四印选三，解阵可获灵力，无需授权")
+                mappingRow(symbol: "cloud.bolt", title: "圆满渡劫", body: "完成境界挑战，突破至下一境")
             }
             .padding(.horizontal, 8)
 
             Spacer()
             Button {
-                withAnimation { page = 2 }
+                withAnimation(reduceMotion ? nil : .easeInOut) { page = 2 }
             } label: {
-                Text("下一页")
+                Text("选择健康数据权限")
             }
             .buttonStyle(CultivationPrimaryButtonStyle(accent: MajorRealm.qiIntroduction.primary))
             .padding(.horizontal, 24)
             .padding(.bottom, 36)
         }
         .padding(.horizontal, 20)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 
     private var pledgePage: some View {
         onboardingPage(
             title: "仅本机计算",
             subtitle: "不上传服务器，无账号追踪",
-            detail: "沟通灵脉将读取活动、步数与睡眠，转化为灵力与境界进度。拒绝后仍可浏览洞府。",
+            detail: "沟通灵脉将读取活动、步数与睡眠，转化为灵力与境界进度。跳过授权也可推演每日灵阵，之后可在洞府连接。",
             primaryTitle: "沟通灵脉",
             primaryAction: {
                 Task {
@@ -212,8 +223,11 @@ public struct CultivationOnboardingView: View {
                     Text(primaryTitle)
                 }
                 .buttonStyle(CultivationPrimaryButtonStyle(accent: MajorRealm.qiIntroduction.primary))
+                .disabled(sync.isRequestingHealthAccess)
                 if let secondaryTitle, let secondaryAction {
                     Button(secondaryTitle, action: secondaryAction)
+                        .disabled(sync.isRequestingHealthAccess)
+                        .frame(minHeight: 44)
                         .font(.subheadline.weight(.medium))
                         .foregroundStyle(CultivationChrome.gold)
                 }
@@ -222,7 +236,7 @@ public struct CultivationOnboardingView: View {
             .padding(.bottom, 36)
         }
         .padding(.horizontal, 20)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 
     private func mappingRow(symbol: String, title: String, body: String) -> some View {

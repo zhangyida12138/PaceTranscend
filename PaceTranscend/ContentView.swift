@@ -81,6 +81,9 @@ struct ContentView: View {
 
                     if sync.healthAuthorized { retreatButton }
 
+                    DailySealPanel()
+                        .cultivationEntranceContent(entrance)
+
                     CultivationQiPulseCard(
                         store: store,
                         sync: sync,

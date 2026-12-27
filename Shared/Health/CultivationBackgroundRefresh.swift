@@ -33,9 +33,6 @@ public enum CultivationBackgroundRefresh {
         schedule()
         let work = Task { @MainActor in
             await CultivationSyncCoordinator.shared.syncTodayFromHealthKit()
-            AdventureCoordinator.shared.updateProgress(
-                with: CultivationSyncCoordinator.shared.todayMetrics ?? CultivationDayMetrics()
-            )
         }
         task.expirationHandler = { work.cancel() }
         Task {
