@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 
 /// 本周奇遇：绑定 HealthKit 圆环 / 运动目标。
@@ -43,7 +44,6 @@ public final class AdventureCoordinator: ObservableObject {
     public static let shared = AdventureCoordinator()
 
     @Published public private(set) var currentQuest: AdventureQuest?
-    @Published public private(set) var inviteVisible = false
     @Published public private(set) var lastMessage: String?
 
     private let defaultsKey = "adventure.quest.v1"
@@ -52,7 +52,6 @@ public final class AdventureCoordinator: ObservableObject {
         var weekKey: String
         var goalRaw: String
         var rewardClaimed: Bool
-        var inviteDismissedWeek: String?
     }
 
     private init() {
@@ -61,41 +60,35 @@ public final class AdventureCoordinator: ObservableObject {
 
     public func refreshQuestIdentity() {
         let week = Self.weekKey()
-        var p = load() ?? Persisted(weekKey: week, goalRaw: Self.goal(for: week).rawValue, rewardClaimed: false, inviteDismissedWeek: nil)
+        var p = load() ?? Persisted(weekKey: week, goalRaw: Self.goal(for: week).rawValue, rewardClaimed: false)
         if p.weekKey != week {
-            p = Persisted(weekKey: week, goalRaw: Self.goal(for: week).rawValue, rewardClaimed: false, inviteDismissedWeek: p.inviteDismissedWeek)
+            lastMessage = nil
+            p = Persisted(weekKey: week, goalRaw: Self.goal(for: week).rawValue, rewardClaimed: false)
             save(p)
         }
+        if CultivationLocalStore.shared.claimedWeek == week { p.rewardClaimed = true }
         let goal = AdventureQuest.Goal(rawValue: p.goalRaw) ?? Self.goal(for: week)
         currentQuest = AdventureQuest(
             id: week,
             weekKey: week,
             goal: goal,
-            progress: 0,
-            isComplete: false,
+            progress: p.rewardClaimed ? 1 : 0,
+            isComplete: p.rewardClaimed,
             rewardClaimed: p.rewardClaimed
         )
-        inviteVisible = p.inviteDismissedWeek != week
     }
 
     public func updateProgress(with metrics: CultivationDayMetrics) {
         refreshQuestIdentity()
         guard var quest = currentQuest else { return }
         let (progress, complete) = Self.evaluate(goal: quest.goal, metrics: metrics)
-        quest.progress = progress
-        quest.isComplete = complete
+        quest.progress = quest.rewardClaimed ? 1 : progress
+        quest.isComplete = quest.rewardClaimed || complete
         currentQuest = quest
 
         if complete, !quest.rewardClaimed {
             claimRewardIfNeeded()
         }
-    }
-
-    public func dismissInvite() {
-        var p = load() ?? Persisted(weekKey: Self.weekKey(), goalRaw: currentQuest?.goal.rawValue ?? "closeMoveRing", rewardClaimed: false, inviteDismissedWeek: nil)
-        p.inviteDismissedWeek = Self.weekKey()
-        save(p)
-        inviteVisible = false
     }
 
     public func claimRewardIfNeeded() {
@@ -105,10 +98,10 @@ public final class AdventureCoordinator: ObservableObject {
             majorLevel: store.major,
             minorLevel: store.minor
         )
-        store.gainSpirit(reward)
+        guard store.claimAdventure(week: quest.weekKey, reward: reward) else { return }
         quest.rewardClaimed = true
         currentQuest = quest
-        var p = load() ?? Persisted(weekKey: quest.weekKey, goalRaw: quest.goal.rawValue, rewardClaimed: true, inviteDismissedWeek: nil)
+        var p = load() ?? Persisted(weekKey: quest.weekKey, goalRaw: quest.goal.rawValue, rewardClaimed: true)
         p.rewardClaimed = true
         save(p)
         lastMessage = "奇遇圆满，灵力 +\(Int(reward))"
@@ -118,7 +111,7 @@ public final class AdventureCoordinator: ObservableObject {
         switch goal {
         case .closeMoveRing:
             let p = min(1, metrics.activeKcal / 300)
-            return (p, metrics.anyRingClosedToday || metrics.activeKcal >= 300)
+            return (metrics.moveRingClosed ? 1 : p, metrics.moveRingClosed || metrics.activeKcal >= 300)
         case .exerciseMinutes:
             let p = min(1, metrics.exerciseMinutes / 30)
             return (p, metrics.exerciseMinutes >= 30)

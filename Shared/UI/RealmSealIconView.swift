@@ -30,8 +30,11 @@ public struct RealmSealIconView: View {
         self.showMistParticles = showMistParticles
     }
 
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
     public var body: some View {
-        TimelineView(.animation(minimumInterval: isPreview ? 1.0 : 1.0 / 30.0, paused: isPreview)) { timeline in
+        TimelineView(.animation(minimumInterval: 1.0 / 18.0, paused: isPreview || !showMistParticles || phase != .active || reduced)) { timeline in
             let t = isPreview ? 0.0 : timeline.date.timeIntervalSinceReferenceDate
             sealContent(time: t)
         }

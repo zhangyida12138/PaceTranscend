@@ -79,12 +79,9 @@ public struct TribulationProgressView: View {
     }
 
     private var difficultyStars: some View {
-        HStack(spacing: 2) {
-            ForEach(0..<challenge.difficultyStars, id: \.self) { _ in
-                Image(systemName: "star.fill")
-                    .font(.system(size: 8))
-                    .foregroundStyle(realm.secondary)
-            }
-        }
+        Label("\(challenge.difficultyStars)", systemImage: "star.fill")
+            .font(.caption2)
+            .foregroundStyle(realm.secondary)
+            .accessibilityLabel("难度 \(challenge.difficultyStars) 星")
     }
 }

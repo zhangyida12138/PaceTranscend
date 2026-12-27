@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		E10000000000000000000101 /* PaceTranscendApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000020 /* PaceTranscendApp.swift */; };
 		E10000000000000000000102 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000021 /* ContentView.swift */; };
+		AB0000000000000000000011 /* PracticeViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB0000000000000000000012 /* PracticeViews.swift */; };
 		E10000000000000000000103 /* UI/RealmAppearance.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000002A /* UI/RealmAppearance.swift */; };
 		E10000000000000000000104 /* UI/RealmSealIconView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000002B /* UI/RealmSealIconView.swift */; };
 		E10000000000000000000105 /* UI/TribulationOutcomeOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0000000000000000000002C /* UI/TribulationOutcomeOverlay.swift */; };
@@ -90,7 +91,9 @@
 		E10000000000000000000156 /* UI/CultivationChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000055 /* UI/CultivationChrome.swift */; };
 		E10000000000000000000157 /* UI/CultivationChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000055 /* UI/CultivationChrome.swift */; };
 		E10000000000000000000158 /* UI/CultivationHomeSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000056 /* UI/CultivationHomeSections.swift */; };
+		FC7A31BDA1204BF180EE0032 /* UI/MountainJourneyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC7A31BDA1204BF180EE0031 /* UI/MountainJourneyView.swift */; };
 		E10000000000000000000159 /* UI/CultivationHomeSections.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000056 /* UI/CultivationHomeSections.swift */; };
+		FC7A31BDA1204BF180EE0033 /* UI/MountainJourneyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC7A31BDA1204BF180EE0031 /* UI/MountainJourneyView.swift */; };
 		E1000000000000000000015A /* Core/CultivationOnboardingFlags.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000057 /* Core/CultivationOnboardingFlags.swift */; };
 		E1000000000000000000015B /* Features/Onboarding/CultivationOnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000058 /* Features/Onboarding/CultivationOnboardingView.swift */; };
 		E1000000000000000000015C /* UI/CultivationEntranceCeremony.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000059 /* UI/CultivationEntranceCeremony.swift */; };
@@ -109,7 +112,11 @@
 		E10000000000000000000171 /* Core/CultivationRealm.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000060 /* Core/CultivationRealm.swift */; };
 		E10000000000000000000172 /* Core/CultivationRealm.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000060 /* Core/CultivationRealm.swift */; };
 		E10000000000000000000174 /* Core/CultivationDayMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000061 /* Core/CultivationDayMetrics.swift */; };
+		FC7A31BDA1204BF180EE0022 /* Core/MountainJourney.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC7A31BDA1204BF180EE0021 /* Core/MountainJourney.swift */; };
+		FC7A31BDA1204BF180EE0012 /* Core/RetreatProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC7A31BDA1204BF180EE0011 /* Core/RetreatProgress.swift */; };
 		E10000000000000000000175 /* Core/CultivationDayMetrics.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000061 /* Core/CultivationDayMetrics.swift */; };
+		FC7A31BDA1204BF180EE0023 /* Core/MountainJourney.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC7A31BDA1204BF180EE0021 /* Core/MountainJourney.swift */; };
+		FC7A31BDA1204BF180EE0013 /* Core/RetreatProgress.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC7A31BDA1204BF180EE0011 /* Core/RetreatProgress.swift */; };
 		E10000000000000000000176 /* Core/CultivationCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000062 /* Core/CultivationCopy.swift */; };
 		E10000000000000000000177 /* Core/CultivationCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000062 /* Core/CultivationCopy.swift */; };
 		E10000000000000000000178 /* Core/CultivationSessionEvents.swift in Sources */ = {isa = PBXBuildFile; fileRef = E00000000000000000000063 /* Core/CultivationSessionEvents.swift */; };
@@ -172,6 +179,7 @@
 		E00000000000000000000001 /* PaceTranscend.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PaceTranscend.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E00000000000000000000020 /* PaceTranscendApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaceTranscendApp.swift; sourceTree = "<group>"; };
 		E00000000000000000000021 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		AB0000000000000000000012 /* PracticeViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PracticeViews.swift; sourceTree = "<group>"; };
 		E00000000000000000000022 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		E00000000000000000000023 /* PaceTranscend.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = PaceTranscend.entitlements; sourceTree = "<group>"; };
 		E00000000000000000000024 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -220,6 +228,7 @@
 		E00000000000000000000054 /* CoreLocation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreLocation.framework; path = System/Library/Frameworks/CoreLocation.framework; sourceTree = SDKROOT; };
 		E00000000000000000000055 /* UI/CultivationChrome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/CultivationChrome.swift; sourceTree = "<group>"; };
 		E00000000000000000000056 /* UI/CultivationHomeSections.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/CultivationHomeSections.swift; sourceTree = "<group>"; };
+		FC7A31BDA1204BF180EE0031 /* UI/MountainJourneyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/MountainJourneyView.swift; sourceTree = "<group>"; };
 		E00000000000000000000057 /* Core/CultivationOnboardingFlags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/CultivationOnboardingFlags.swift; sourceTree = "<group>"; };
 		E00000000000000000000058 /* Features/Onboarding/CultivationOnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Onboarding/CultivationOnboardingView.swift; sourceTree = "<group>"; };
 		E00000000000000000000059 /* UI/CultivationEntranceCeremony.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UI/CultivationEntranceCeremony.swift; sourceTree = "<group>"; };
@@ -230,6 +239,8 @@
 		E0000000000000000000005E /* Core/CultivationRetentionRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/CultivationRetentionRules.swift; sourceTree = "<group>"; };
 		E00000000000000000000060 /* Core/CultivationRealm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/CultivationRealm.swift; sourceTree = "<group>"; };
 		E00000000000000000000061 /* Core/CultivationDayMetrics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/CultivationDayMetrics.swift; sourceTree = "<group>"; };
+		FC7A31BDA1204BF180EE0021 /* Core/MountainJourney.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/MountainJourney.swift; sourceTree = "<group>"; };
+		FC7A31BDA1204BF180EE0011 /* Core/RetreatProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/RetreatProgress.swift; sourceTree = "<group>"; };
 		E00000000000000000000062 /* Core/CultivationCopy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/CultivationCopy.swift; sourceTree = "<group>"; };
 		E00000000000000000000063 /* Core/CultivationSessionEvents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Core/CultivationSessionEvents.swift; sourceTree = "<group>"; };
 		E00000000000000000000064 /* Features/Tribulation/TribulationOutcome.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Features/Tribulation/TribulationOutcome.swift; sourceTree = "<group>"; };
@@ -295,6 +306,7 @@
 			children = (
 				E00000000000000000000020 /* PaceTranscendApp.swift */,
 				E00000000000000000000021 /* ContentView.swift */,
+				AB0000000000000000000012 /* PracticeViews.swift */,
 				E00000000000000000000022 /* Assets.xcassets */,
 				E00000000000000000000023 /* PaceTranscend.entitlements */,
 				E00000000000000000000024 /* PrivacyInfo.xcprivacy */,
@@ -348,6 +360,7 @@
 				E00000000000000000000053 /* Weather/CultivationWeatherBackdrop.swift */,
 				E00000000000000000000055 /* UI/CultivationChrome.swift */,
 				E00000000000000000000056 /* UI/CultivationHomeSections.swift */,
+				FC7A31BDA1204BF180EE0031 /* UI/MountainJourneyView.swift */,
 				E00000000000000000000057 /* Core/CultivationOnboardingFlags.swift */,
 				E00000000000000000000058 /* Features/Onboarding/CultivationOnboardingView.swift */,
 				E00000000000000000000059 /* UI/CultivationEntranceCeremony.swift */,
@@ -357,6 +370,8 @@
 				E0000000000000000000005C /* Weather/CultivationWeatherCrossfade.swift */,
 				E00000000000000000000060 /* Core/CultivationRealm.swift */,
 				E00000000000000000000061 /* Core/CultivationDayMetrics.swift */,
+				FC7A31BDA1204BF180EE0021 /* Core/MountainJourney.swift */,
+				FC7A31BDA1204BF180EE0011 /* Core/RetreatProgress.swift */,
 				E00000000000000000000062 /* Core/CultivationCopy.swift */,
 				E00000000000000000000063 /* Core/CultivationSessionEvents.swift */,
 				E00000000000000000000064 /* Features/Tribulation/TribulationOutcome.swift */,
@@ -533,6 +548,7 @@
 			files = (
 				E10000000000000000000101 /* PaceTranscendApp.swift in Sources */,
 				E10000000000000000000102 /* ContentView.swift in Sources */,
+				AB0000000000000000000011 /* PracticeViews.swift in Sources */,
 				E10000000000000000000103 /* UI/RealmAppearance.swift in Sources */,
 				E10000000000000000000104 /* UI/RealmSealIconView.swift in Sources */,
 				E10000000000000000000105 /* UI/TribulationOutcomeOverlay.swift in Sources */,
@@ -564,6 +580,7 @@
 				E10000000000000000000152 /* Weather/CultivationWeatherBackdrop.swift in Sources */,
 				E10000000000000000000156 /* UI/CultivationChrome.swift in Sources */,
 				E10000000000000000000158 /* UI/CultivationHomeSections.swift in Sources */,
+				FC7A31BDA1204BF180EE0032 /* UI/MountainJourneyView.swift in Sources */,
 				E1000000000000000000015A /* Core/CultivationOnboardingFlags.swift in Sources */,
 				E1000000000000000000015B /* Features/Onboarding/CultivationOnboardingView.swift in Sources */,
 				E1000000000000000000015C /* UI/CultivationEntranceCeremony.swift in Sources */,
@@ -573,6 +590,8 @@
 				E1000000000000000000015F /* Weather/CultivationWeatherCrossfade.swift in Sources */,
 				E10000000000000000000170 /* Core/CultivationRealm.swift in Sources */,
 				E10000000000000000000174 /* Core/CultivationDayMetrics.swift in Sources */,
+				FC7A31BDA1204BF180EE0022 /* Core/MountainJourney.swift in Sources */,
+				FC7A31BDA1204BF180EE0012 /* Core/RetreatProgress.swift in Sources */,
 				E10000000000000000000176 /* Core/CultivationCopy.swift in Sources */,
 				E10000000000000000000178 /* Core/CultivationSessionEvents.swift in Sources */,
 				E1000000000000000000017A /* Features/Tribulation/TribulationOutcome.swift in Sources */,
@@ -620,6 +639,7 @@
 				E10000000000000000000153 /* Weather/CultivationWeatherBackdrop.swift in Sources */,
 				E10000000000000000000157 /* UI/CultivationChrome.swift in Sources */,
 				E10000000000000000000159 /* UI/CultivationHomeSections.swift in Sources */,
+				FC7A31BDA1204BF180EE0033 /* UI/MountainJourneyView.swift in Sources */,
 				E10000000000000000000160 /* Core/CultivationOnboardingFlags.swift in Sources */,
 				E10000000000000000000161 /* Features/Onboarding/CultivationOnboardingView.swift in Sources */,
 				E10000000000000000000162 /* UI/CultivationEntranceCeremony.swift in Sources */,
@@ -629,6 +649,8 @@
 				E10000000000000000000165 /* Weather/CultivationWeatherCrossfade.swift in Sources */,
 				E10000000000000000000171 /* Core/CultivationRealm.swift in Sources */,
 				E10000000000000000000175 /* Core/CultivationDayMetrics.swift in Sources */,
+				FC7A31BDA1204BF180EE0023 /* Core/MountainJourney.swift in Sources */,
+				FC7A31BDA1204BF180EE0013 /* Core/RetreatProgress.swift in Sources */,
 				E10000000000000000000177 /* Core/CultivationCopy.swift in Sources */,
 				E10000000000000000000179 /* Core/CultivationSessionEvents.swift in Sources */,
 				E1000000000000000000017B /* Features/Tribulation/TribulationOutcome.swift in Sources */,
@@ -776,7 +798,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = NO;
-				SUPPORTED_PLATFORMS = watchos;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -813,7 +835,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
-				SUPPORTED_PLATFORMS = watchos;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -962,7 +984,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
-				SUPPORTED_PLATFORMS = watchos;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;
@@ -995,7 +1017,7 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
-				SUPPORTED_PLATFORMS = watchos;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 5.0;

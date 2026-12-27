@@ -9,7 +9,7 @@ public struct CultivationTribulationOverlayModifier: ViewModifier {
 
     public func body(content: Content) -> some View {
         content
-            .onChange(of: sync.pendingTribulationOutcome) { _, pending in
+            .onChange(of: sync.pendingTribulationOutcome, initial: true) { _, pending in
                 guard let pending else { return }
                 outcome = pending
                 isPresented = true
@@ -18,15 +18,12 @@ public struct CultivationTribulationOverlayModifier: ViewModifier {
                 if isPresented {
                     TribulationOutcomeOverlay(
                         outcome: outcome,
-                        breakingFromMajor: store.major,
+                        breakingFromMajor: sync.outcomeLevel ?? store.major,
                         isPresented: $isPresented,
                         onFinished: {
-                            switch outcome {
-                            case .success:
-                                store.resolveTribulationSuccess()
-                            case .failure, .timeoutFailure:
-                                store.resolveTribulationFailure()
-                            }
+                            #if DEBUG
+                            if sync.outcomeLevel == nil, outcome == .success { store.resolveTribulationSuccess() }
+                            #endif
                             sync.clearPendingTribulationOutcome()
                         }
                     )

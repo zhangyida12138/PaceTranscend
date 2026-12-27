@@ -10,8 +10,9 @@ public struct CultivationWeatherBackdrop: View {
         ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1"
     }
 
+    @Environment(\.scenePhase) private var phase
     private var timelinePaused: Bool {
-        isPreview || !animate
+        isPreview || !animate || phase != .active
     }
 
     public init(
@@ -25,7 +26,7 @@ public struct CultivationWeatherBackdrop: View {
     }
 
     public var body: some View {
-        TimelineView(.animation(minimumInterval: isPreview ? 1 : 1.0 / 24.0, paused: timelinePaused)) { timeline in
+        TimelineView(.animation(minimumInterval: isPreview ? 1 : 1.0 / 15.0, paused: timelinePaused)) { timeline in
             let t = timelinePaused ? 0.0 : timeline.date.timeIntervalSinceReferenceDate
             ZStack {
                 baseGradient
@@ -40,22 +41,13 @@ public struct CultivationWeatherBackdrop: View {
         .allowsHitTesting(false)
     }
 
-    /// 底部纵向遮罩：保证内容落点对比稳定（方案 A）。
+    /// 天气只作氛围层，浅色天气也保留深色阅读底。
     private var readingScrim: some View {
         LinearGradient(
-            colors: kind.isDark
-                ? [
-                    Color.clear,
-                    Color.black.opacity(0.22),
-                    Color.black.opacity(0.48)
-                ]
-                : [
-                    Color.clear,
-                    Color(red: 0.12, green: 0.14, blue: 0.18).opacity(0.10),
-                    Color(red: 0.12, green: 0.14, blue: 0.18).opacity(0.28)
-                ],
-            startPoint: .top,
-            endPoint: .bottom
+            colors: [CultivationChrome.ink.opacity(kind.isDark ? 0.36 : 0.73),
+                     CultivationChrome.ink.opacity(kind.isDark ? 0.58 : 0.86),
+                     Color.black.opacity(0.82)],
+            startPoint: .top, endPoint: .bottom
         )
         .ignoresSafeArea()
     }
@@ -144,7 +136,8 @@ public struct CultivationWeatherBackdrop: View {
 
     private func driftingClouds(time t: Double, dense: Bool) -> some View {
         Canvas { context, size in
-            let count = dense ? 6 : 4
+            context.addFilter(.blur(radius: 12))
+            let count = dense ? 4 : 3
             for i in 0..<count {
                 let phase = t * (0.08 + Double(i) * 0.01) + Double(i) * 1.7
                 let x = (phase * 40).truncatingRemainder(dividingBy: Double(size.width) + 120) - 60

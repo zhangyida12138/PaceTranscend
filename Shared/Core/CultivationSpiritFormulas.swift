@@ -14,6 +14,25 @@ public struct ActiveSpiritInputs: Sendable, Equatable {
     }
 }
 
+struct ActivitySpiritBreakdown: Sendable {
+    static let stepInterval = 1000
+    static let stepReward = 20
+    let energy: Double
+    let exercise: Double
+    let walking: Double
+    var total: Double { energy + exercise + walking }
+
+    init(_ inputs: ActiveSpiritInputs) {
+        energy = inputs.activeKcal
+        exercise = (inputs.exerciseMinutes / 10) * 50
+        walking = floor(inputs.steps / Double(Self.stepInterval)) * Double(Self.stepReward)
+    }
+
+    static func stepsRemaining(_ steps: Int) -> Int {
+        stepInterval - max(0, steps) % stepInterval
+    }
+}
+
 public enum CultivationSpiritFormulas: Sendable {
     /// 以当日累计值结算。暂时回退的读数不能降低已入账的上限。
     public static func settleActivity(_ reading: ActiveSpiritInputs, credited: inout ActiveSpiritInputs) -> Double {
@@ -24,7 +43,8 @@ public enum CultivationSpiritFormulas: Sendable {
             steps: max(previous.steps, reading.steps)
         )
         // 先按累计步数取整再作差，保留上次不足千步的部分。
-        let steps = (floor(credited.steps / 1000) - floor(previous.steps / 1000)) * 1000
+        let interval = Double(ActivitySpiritBreakdown.stepInterval)
+        let steps = (floor(credited.steps / interval) - floor(previous.steps / interval)) * interval
         return rawActiveSpirit(from: ActiveSpiritInputs(
             activeKcal: credited.activeKcal - previous.activeKcal,
             exerciseMinutes: credited.exerciseMinutes - previous.exerciseMinutes,
@@ -35,10 +55,7 @@ public enum CultivationSpiritFormulas: Sendable {
 
     /// 活动侧原始灵力（未乘心境）：100 kcal→100；10 min→50；1000 步→20。
     public static func rawActiveSpirit(from inputs: ActiveSpiritInputs) -> Double {
-        let fromKcal = inputs.activeKcal
-        let fromExercise = (inputs.exerciseMinutes / 10.0) * 50.0
-        let fromSteps = floor(inputs.steps / 1000.0) * 20.0
-        return fromKcal + fromExercise + fromSteps
+        ActivitySpiritBreakdown(inputs).total
     }
 
     /// 昨夜主睡眠时长（小时）→ 心境倍率。
@@ -141,7 +158,7 @@ public enum CultivationSpiritFormulas: Sendable {
 }
 
 public enum CultivationStatusTag: String, Sendable, CaseIterable {
-    case refining = "洗髓中"
+    case refining = "今日已锻炼"
     case innerDemon = "走火入魔"
     case meridianBlock = "经络淤堵"
     case blessedRealm = "洞天福地"
@@ -163,5 +180,18 @@ public enum CultivationStatusTag: String, Sendable, CaseIterable {
         case .breakWarning: "exclamationmark.triangle.fill"
         case .nascentBreath: "lungs.fill"
         }
+    }
+}
+
+public extension CultivationSpiritFormulas {
+    /// 多来源样本重叠时只计算一次。
+    static func coveredSeconds(_ intervals: [(Date, Date)]) -> TimeInterval {
+        var end = Date.distantPast
+        var total: TimeInterval = 0
+        for (start, stop) in intervals.sorted(by: { $0.0 < $1.0 }) where stop > start {
+            total += max(0, stop.timeIntervalSince(max(start, end)))
+            end = max(end, stop)
+        }
+        return total
     }
 }

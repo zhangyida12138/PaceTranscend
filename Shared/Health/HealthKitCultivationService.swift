@@ -70,8 +70,8 @@ public enum HealthKitCultivationService {
         async let standToday = HealthKitAsyncQueries.countStandHours(start: startOfDay, end: now, healthStore: healthStore)
         async let sedentary = isSedentaryOverTwoHours(now: now, calendar: calendar, healthStore: healthStore)
         async let ringsToday = anyRingClosed(on: now, calendar: calendar, healthStore: healthStore)
-        async let ringsYesterday: Bool = {
-            guard let y = calendar.date(byAdding: .day, value: -1, to: startOfDay) else { return false }
+        async let ringsYesterday: RingResult = {
+            guard let y = calendar.date(byAdding: .day, value: -1, to: startOfDay) else { return RingResult() }
             return try await anyRingClosed(on: y, calendar: calendar, healthStore: healthStore)
         }()
         async let outdoor = hasOutdoorWorkout(since: startOfDay, healthStore: healthStore)
@@ -84,23 +84,28 @@ public enum HealthKitCultivationService {
         let sleepResult = try await sleep
         let exerciseMinutes = try await exercise
 
-        return CultivationDayMetrics(
+        let today = try await ringsToday
+        let yesterday = try await ringsYesterday
+        var metrics = CultivationDayMetrics(
             activeKcal: try await kcal,
             exerciseMinutes: exerciseMinutes,
             steps: try await steps,
             lastNightSleepHours: sleepResult?.totalHours,
             deepSleepFraction: sleepResult?.deepFraction,
             restingHeartRate: try await rhr,
-            isExercisingRecently: exerciseMinutes >= 1,
+            isExercisingRecently: (exerciseMinutes ?? 0) >= 1,
             sleptAfter2AM: sleepResult?.sleptAfter2AM ?? false,
             sedentaryOverTwoHours: try await sedentary,
-            anyRingClosedToday: try await ringsToday,
-            anyRingClosedYesterday: try await ringsYesterday,
+            anyRingClosedToday: today.any,
+            anyRingClosedYesterday: yesterday.any,
             hrvSDNN: try await hrv,
             hasOutdoorWorkoutToday: try await outdoor,
             standHoursToday: try await standToday,
             vo2Max: try await vo2
         )
+        metrics.moveRingClosed = today.move
+        metrics.yesterdayKnown = yesterday.known
+        return metrics
     }
 
     private static func quantitySum(
@@ -108,9 +113,9 @@ public enum HealthKitCultivationService {
         unit: HKUnit,
         predicate: NSPredicate,
         healthStore: HKHealthStore
-    ) async throws -> Double {
-        guard let type = HKQuantityType.quantityType(forIdentifier: identifier) else { return 0 }
-        return try await HealthKitAsyncQueries.cumulativeSum(
+    ) async throws -> Double? {
+        guard let type = HKQuantityType.quantityType(forIdentifier: identifier) else { return nil }
+        return try await HealthKitAsyncQueries.optionalSum(
             type: type,
             unit: unit,
             predicate: predicate,
@@ -130,12 +135,12 @@ public enum HealthKitCultivationService {
         reference: Date
     ) async throws -> SleepSummary? {
         let todayStart = calendar.startOfDay(for: reference)
-        guard let windowStart = calendar.date(byAdding: .hour, value: -36, to: todayStart) else { return nil }
+        guard let windowStart = calendar.date(byAdding: .hour, value: -6, to: todayStart) else { return nil }
 
         let samples = try await HealthKitAsyncQueries.categorySamples(
             .sleepAnalysis,
             start: windowStart,
-            end: reference,
+            end: min(reference, calendar.date(byAdding: .hour, value: 12, to: todayStart) ?? reference),
             healthStore: healthStore
         )
 
@@ -148,25 +153,9 @@ public enum HealthKitCultivationService {
         guard !intervals.isEmpty else { return nil }
 
         intervals.sort { $0.start < $1.start }
-        var merged: [(start: Date, end: Date, deepSeconds: Double)] = []
-        for item in intervals {
-            if var last = merged.last, item.start <= last.end {
-                last.end = max(last.end, item.end)
-                if item.isDeep {
-                    last.deepSeconds += item.end.timeIntervalSince(item.start)
-                }
-                merged[merged.count - 1] = last
-            } else {
-                let deepSec = item.isDeep ? item.end.timeIntervalSince(item.start) : 0
-                merged.append((item.start, item.end, deepSec))
-            }
-        }
-
-        guard let main = merged.max(by: { ($0.end.timeIntervalSince($0.start)) < ($1.end.timeIntervalSince($1.start)) }) else {
-            return nil
-        }
-        let total = main.end.timeIntervalSince(main.start)
-        guard total > 0 else { return nil }
+        let total = CultivationSpiritFormulas.coveredSeconds(intervals.map { ($0.start, $0.end) })
+        guard total > 0, let main = intervals.first else { return nil }
+        let deep = CultivationSpiritFormulas.coveredSeconds(intervals.filter { $0.isDeep }.map { ($0.start, $0.end) })
 
         let onsetHour = calendar.component(.hour, from: main.start)
         let onsetMinute = calendar.component(.minute, from: main.start)
@@ -177,7 +166,7 @@ public enum HealthKitCultivationService {
 
         return SleepSummary(
             totalHours: total / 3600.0,
-            deepFraction: main.deepSeconds / total,
+            deepFraction: deep / total,
             sleptAfter2AM: sleptAfter2AM
         )
     }
@@ -198,14 +187,21 @@ public enum HealthKitCultivationService {
             healthStore: healthStore
         )
         let stood = stands.contains { $0.value == HKCategoryValueAppleStandHour.stood.rawValue }
-        return !stood
+        let hours = Set(stands.compactMap { calendar.dateInterval(of: .hour, for: $0.startDate)?.start })
+        return hours.count >= 2 && !stood
+    }
+
+    private struct RingResult {
+        var any = false
+        var move = false
+        var known = false
     }
 
     private static func anyRingClosed(
         on day: Date,
         calendar: Calendar,
         healthStore: HKHealthStore
-    ) async throws -> Bool {
+    ) async throws -> RingResult {
         if let summary = try await HealthKitAsyncQueries.activitySummary(for: day, calendar: calendar, healthStore: healthStore) {
             let move = summary.activeEnergyBurned.doubleValue(for: .kilocalorie())
             let moveGoal = summary.activeEnergyBurnedGoal.doubleValue(for: .kilocalorie())
@@ -213,20 +209,11 @@ public enum HealthKitCultivationService {
             let exerciseGoal = summary.appleExerciseTimeGoal.doubleValue(for: .minute())
             let stand = summary.appleStandHours.doubleValue(for: .count())
             let standGoal = summary.appleStandHoursGoal.doubleValue(for: .count())
-            if moveGoal > 0, move >= moveGoal { return true }
-            if exerciseGoal > 0, exercise >= exerciseGoal { return true }
-            if standGoal > 0, stand >= standGoal { return true }
-            // 无目标时的代理：任一项有实质活动
-            return move >= 200 || exercise >= 15 || stand >= 6
+            let closed = moveGoal > 0 && move >= moveGoal
+            let any = closed || (exerciseGoal > 0 && exercise >= exerciseGoal) || (standGoal > 0 && stand >= standGoal)
+            return RingResult(any: any, move: closed, known: any || (moveGoal > 0 && exerciseGoal > 0 && standGoal > 0 && move + exercise + stand > 0))
         }
-
-        let start = calendar.startOfDay(for: day)
-        guard let end = calendar.date(byAdding: .day, value: 1, to: start) else { return false }
-        let predicate = HKQuery.predicateForSamples(withStart: start, end: min(end, Date()), options: .strictStartDate)
-        let kcal = try await quantitySum(.activeEnergyBurned, unit: .kilocalorie(), predicate: predicate, healthStore: healthStore)
-        let exercise = try await quantitySum(.appleExerciseTime, unit: .minute(), predicate: predicate, healthStore: healthStore)
-        let stand = try await HealthKitAsyncQueries.countStandHours(start: start, end: min(end, Date()), healthStore: healthStore)
-        return kcal >= 200 || exercise >= 15 || stand >= 6
+        return RingResult()
     }
 
     private static func hasOutdoorWorkout(since start: Date, healthStore: HKHealthStore) async throws -> Bool {
@@ -237,7 +224,7 @@ public enum HealthKitCultivationService {
             } else {
                 // 无室内标记的步行/跑步/骑行视为户外倾向
                 switch w.workoutActivityType {
-                case .walking, .running, .hiking, .cycling, .traditionalStrengthTraining:
+                case .hiking:
                     return true
                 default:
                     continue

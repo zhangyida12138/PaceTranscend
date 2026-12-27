@@ -19,7 +19,7 @@ public struct CultivationSyncStatusBanner: View {
                 HStack(spacing: 6) {
                     Image(systemName: companion.companionLinkHealthy ? "checkmark.circle" : "circle.dashed")
                         .foregroundStyle(companion.companionLinkHealthy ? CultivationChrome.mentalBoost : Color.orange)
-                    Text(companion.companionLinkHealthy ? "双端已连通" : "双端未连通")
+                    Text(companion.companionLinkHealthy ? "已与配对设备同步" : "设备同步设置")
                     Spacer(minLength: 0)
                     Image(systemName: detailsVisible ? "chevron.up" : "chevron.down")
                 }
@@ -30,10 +30,19 @@ public struct CultivationSyncStatusBanner: View {
             .buttonStyle(.plain)
             .accessibilityValue(detailsVisible ? "已展开" : "已折叠")
             if detailsVisible {
+                if let time = companion.lastSuccessfulSyncAt {
+                    Text("上次同步 \(time, style: .relative)前").font(.caption)
+                }
+                #if DEBUG
                 Text(companion.diagnosticLine)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                #else
+                Text(companion.isCompanionSyncEnabled ? "打开两端应用可以立即同步进度。" : "请在配对设备上安装并打开步履飞升。")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                #endif
                 Button(reconciling ? "同步中…" : "同步修为") {
                     reconciling = true
                     Task {
@@ -41,7 +50,7 @@ public struct CultivationSyncStatusBanner: View {
                         reconciling = false
                     }
                 }
-                .disabled(reconciling)
+                .disabled(reconciling || !companion.isCompanionSyncEnabled)
                 .buttonStyle(CultivationSecondaryButtonStyle(accent: CultivationChrome.gold))
             }
         }

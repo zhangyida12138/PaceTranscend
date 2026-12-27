@@ -5,28 +5,23 @@ import Foundation
 @MainActor
 public enum CultivationHomeBootstrap {
     public struct Options: Sendable {
-        public var requestNotifications: Bool
         public var scheduleBackgroundRefresh: Bool
         public var refreshAdventure: Bool
 
         public init(
-            requestNotifications: Bool = true,
             scheduleBackgroundRefresh: Bool = false,
             refreshAdventure: Bool = false
         ) {
-            self.requestNotifications = requestNotifications
             self.scheduleBackgroundRefresh = scheduleBackgroundRefresh
             self.refreshAdventure = refreshAdventure
         }
 
         public static let iPhone = Options(
-            requestNotifications: true,
             scheduleBackgroundRefresh: true,
             refreshAdventure: true
         )
 
         public static let watch = Options(
-            requestNotifications: true,
             scheduleBackgroundRefresh: false,
             refreshAdventure: false
         )
@@ -35,15 +30,17 @@ public enum CultivationHomeBootstrap {
     /// 合并并发的冷启动 / 回前台，避免 `.task` 与 `scenePhase` 双触发。
     private static var inFlight: Task<Bool, Never>?
     private static var lastCompletedAt: Date?
+    private static var foreground = false
 
-    /// - Returns: 通知是否已授权（含 provisional / ephemeral）；通知请求本身延后，不挡首屏。
+    /// - Returns: 读取当前通知权限，只有用户开启提醒时才会申请。
     @discardableResult
     public static func runActive(
         sync: CultivationSyncCoordinator,
         weather: WeatherBackdropController,
         options: Options
     ) async -> Bool {
-        await coalesce {
+        foreground = true
+        return await coalesce {
             await performRefresh(
                 store: nil,
                 sync: sync,
@@ -61,8 +58,12 @@ public enum CultivationHomeBootstrap {
         weather: WeatherBackdropController,
         options: Options
     ) async {
+        foreground = true
         // 冷启动后立刻再跑一遍无收益（`.task` 与 `.active` 几乎同时）
-        if let last = lastCompletedAt, Date().timeIntervalSince(last) < 2.0 {
+        sync.invalidateYesterday()
+        if let last = lastCompletedAt, Calendar.current.isDateInToday(last),
+           (0..<2.0).contains(Date().timeIntervalSince(last)) {
+            CultivationCompanionSync.shared.startForegroundHeartbeat(initialDelayNanoseconds: 30_000_000_000)
             return
         }
         _ = await coalesce {
@@ -77,7 +78,20 @@ public enum CultivationHomeBootstrap {
         }
     }
 
+    static func refreshNewDay(
+        store: CultivationLocalStore, sync: CultivationSyncCoordinator,
+        weather: WeatherBackdropController, options: Options
+    ) async {
+        sync.invalidateYesterday()
+        store.reloadFromDisk()
+        if options.refreshAdventure { AdventureCoordinator.shared.refreshQuestIdentity() }
+        async let backdrop: Void = weather.refresh()
+        if sync.healthAuthorized { await sync.syncTodayFromHealthKit() }
+        await backdrop
+    }
+
     public static func runResignActive() {
+        foreground = false
         CultivationCompanionSync.shared.stopForegroundHeartbeat()
         CultivationCompanionSync.shared.pushLocalStateIfNeeded()
     }
@@ -133,16 +147,13 @@ public enum CultivationHomeBootstrap {
 
         CultivationCompanionSync.shared.pushLocalStateIfNeeded()
         // 心跳延后，避免与刚结束的 reconcile 叠第三轮
-        CultivationCompanionSync.shared.startForegroundHeartbeat(initialDelayNanoseconds: 3_000_000_000)
+        if foreground {
+            CultivationCompanionSync.shared.startForegroundHeartbeat(initialDelayNanoseconds: 30_000_000_000)
+        }
 
-        // 通知授权不挡首屏；后台申请后由入口自行刷新 flag 亦可
-        if options.requestNotifications {
-            Task { @MainActor in
-                let ok = await AdventureNotificationScheduler.requestAuthorization()
-                if ok {
-                    await AdventureNotificationScheduler.scheduleWeeklyInvite()
-                }
-            }
+        if UserDefaults.standard.object(forKey: "adventure.reminders") == nil {
+            UserDefaults.standard.set(false, forKey: "adventure.reminders")
+            AdventureNotificationScheduler.cancel()
         }
 
         return await currentNotificationAuthorized()

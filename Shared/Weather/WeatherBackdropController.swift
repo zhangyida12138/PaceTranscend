@@ -27,7 +27,20 @@ public final class WeatherBackdropController: NSObject, ObservableObject {
         kind = Self.loadOrCreateRandomKind()
     }
 
+    private var fetchedAt: Date?
+    private var refreshing = false
+    private var enabled: Bool { UserDefaults.standard.bool(forKey: "weather.live") }
+
     public func refresh() async {
+        guard enabled else {
+            fetchedAt = nil
+            omenCaption = nil
+            applyRandomFallback()
+            return
+        }
+        guard !refreshing else { return }
+        refreshing = true
+        defer { refreshing = false }
         #if DEBUG
         if ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" { return }
         #endif
@@ -45,6 +58,7 @@ public final class WeatherBackdropController: NSObject, ObservableObject {
         case .authorizedAlways, .authorizedWhenInUse:
             locationAccessDenied = false
             omenCaption = nil
+            if let fetchedAt, Date().timeIntervalSince(fetchedAt) < 1800 { return }
             await fetchLiveWeather()
         case .denied, .restricted:
             applyDeniedFallback()
@@ -54,6 +68,7 @@ public final class WeatherBackdropController: NSObject, ObservableObject {
     }
 
     private func applyDeniedFallback() {
+        fetchedAt = nil
         locationAccessDenied = true
         omenCaption = CultivationCopy.locationDeniedOmen
         applyRandomFallback()
@@ -68,15 +83,17 @@ public final class WeatherBackdropController: NSObject, ObservableObject {
     }
 
     private func fetchLiveWeather() async {
-        guard let location = await requestLocation() else {
+        guard enabled, let location = await requestLocation(), enabled else {
             applyRandomFallback()
             return
         }
         do {
             let fetched = try await Self.fetchOpenMeteo(
-                latitude: location.coordinate.latitude,
-                longitude: location.coordinate.longitude
+                latitude: (location.coordinate.latitude * 10).rounded() / 10,
+                longitude: (location.coordinate.longitude * 10).rounded() / 10
             )
+            guard enabled else { return }
+            fetchedAt = Date()
             withAnimation(.easeInOut(duration: 0.5)) {
                 kind = fetched
                 usingLiveWeather = true
@@ -129,7 +146,7 @@ public final class WeatherBackdropController: NSObject, ObservableObject {
             URLQueryItem(name: "timezone", value: "auto")
         ]
         guard let url = components.url else { throw URLError(.badURL) }
-        let (data, response) = try await URLSession.shared.data(from: url)
+        let (data, response) = try await URLSession.shared.data(for: URLRequest(url: url, timeoutInterval: 6))
         guard let http = response as? HTTPURLResponse, (200...299).contains(http.statusCode) else {
             throw URLError(.badServerResponse)
         }

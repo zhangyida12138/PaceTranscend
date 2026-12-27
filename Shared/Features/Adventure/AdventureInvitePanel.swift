@@ -16,14 +16,13 @@ public struct AdventureInvitePanel: View {
                 Label("本周奇遇", systemImage: "sparkles")
                     .font(.subheadline.weight(.semibold))
                 Spacer()
-                if adventure.inviteVisible {
-                    Button("收起") { adventure.dismissInvite() }
-                        .font(.caption)
+                if adventure.currentQuest?.rewardClaimed == true {
+                    Label("已领奖", systemImage: "checkmark.circle.fill").font(.caption).foregroundStyle(tint)
                 }
             }
 
             if let quest = adventure.currentQuest {
-                Text(quest.title)
+                Text(quest.goal.title)
                     .font(.headline)
                 Text(quest.subtitle)
                     .font(.caption)
@@ -32,20 +31,10 @@ public struct AdventureInvitePanel: View {
                 ProgressView(value: quest.progress)
                     .tint(tint)
 
-                HStack {
-                    Text(quest.isComplete ? "条件已圆满" : String(format: "进度 %.0f%%", quest.progress * 100))
+                if !quest.rewardClaimed {
+                    Text(quest.isComplete ? "正在结算" : String(format: "进度 %.0f%% · 每周可领取一次", quest.progress * 100))
                         .font(.caption.monospacedDigit())
                         .foregroundStyle(.secondary)
-                    Spacer()
-                    if quest.rewardClaimed {
-                        Text("奖励已领")
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
-                    } else if quest.isComplete {
-                        Text("灵力 +80")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(tint)
-                    }
                 }
             }
 
@@ -57,6 +46,5 @@ public struct AdventureInvitePanel: View {
         }
         .cultivationInsetCard()
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("本周奇遇")
     }
 }

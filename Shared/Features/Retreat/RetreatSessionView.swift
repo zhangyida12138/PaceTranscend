@@ -6,6 +6,12 @@ public struct RetreatSessionView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var retreat = RetreatWorkoutController()
 
+    @State private var confirmEnd = false
+    @State private var restoredSelection = false
+    @AppStorage("retreat.targetMinutes") private var targetMinutes = 0
+    @AppStorage("retreat.lastActivity") private var lastActivity = RetreatActivityKind.walking.rawValue
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
     public init() {}
 
     public var body: some View {
@@ -13,7 +19,7 @@ public struct RetreatSessionView: View {
             switch retreat.phase {
             case .idle, .preparing:
                 selectionView
-            case .active:
+            case .active, .paused:
                 activeRetreatView
             case .ending:
                 ProgressView("收功中…")
@@ -23,75 +29,54 @@ public struct RetreatSessionView: View {
                 failedView(message)
             }
         }
-        .navigationTitle("闭关修炼")
+        .onAppear {
+            guard !restoredSelection else { return }
+            restoredSelection = true
+            if !RetreatProgress.choices.contains(targetMinutes) { targetMinutes = 0 }
+            if let saved = RetreatActivityKind(rawValue: lastActivity) { retreat.selectActivity(saved) }
+        }
+        .navigationTitle(retreat.isActive ? retreat.selectedActivity.rawValue : "闭关修炼")
         #if os(iOS) || os(watchOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-        .cultivationNavigationBack()
+        .navigationBarBackButtonHidden(retreat.phase == .preparing || retreat.isActive || retreat.phase == .ending)
+        .confirmationDialog("结束本次训练并保存？", isPresented: $confirmEnd, titleVisibility: .visible) {
+            Button("结束并保存") { Task { await retreat.endRetreat() } }
+            Button("取消", role: .cancel) {}
+        }
     }
 
     // MARK: - 选功
 
     private var selectionView: some View {
         #if os(iOS)
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(spacing: 16) {
-                    Text("择一门功法，开启闭关。")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-
-                    Text("实时闭关依赖手表体能训练，请在 Apple Watch 上操作。")
-                        .font(.caption)
-                        .foregroundStyle(.orange)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-
-                    activityList
-                }
-                .padding()
-            }
-
-            VStack(spacing: 10) {
-                if retreat.phase == .preparing {
-                    ProgressView("开阵中…")
-                } else {
-                    Button {
-                        Task { await retreat.startRetreat() }
-                    } label: {
-                        Text("开始闭关")
-                    }
-                    .buttonStyle(CultivationPrimaryButtonStyle(accent: store.majorRealm.primary))
-                }
-            }
-            .padding(.horizontal)
-            .padding(.vertical, 12)
-            .background(CultivationChrome.ink.opacity(0.92))
-        }
+        Label("请在 Apple Watch 上开始闭关训练", systemImage: "applewatch")
         #else
         ScrollView {
             VStack(spacing: 16) {
-                Text("择一门功法，开启闭关。")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-
-                activityList
-
                 if retreat.phase == .preparing {
                     ProgressView("开阵中…")
                 } else {
                     Button {
-                        Task { await retreat.startRetreat() }
+                        lastActivity = retreat.selectedActivity.rawValue
+                        Task { await retreat.startRetreat(targetMinutes: targetMinutes) }
                     } label: {
-                        Text("开始闭关")
+                        Label("开始" + retreat.selectedActivity.rawValue, systemImage: "play.fill")
                     }
                     .buttonStyle(CultivationPrimaryButtonStyle(accent: store.majorRealm.primary, compact: true))
                 }
+                Picker("时长目标", selection: $targetMinutes) {
+                    ForEach(RetreatProgress.choices, id: \.self) { minutes in
+                        Text(minutes == 0 ? "自由训练" : "\(minutes) 分钟").tag(minutes)
+                    }
+                }
+                .pickerStyle(.navigationLink)
+                .disabled(retreat.phase != .idle)
+                Text(targetMinutes > 0 ? "达标时轻触提醒，训练继续记录" : "选择功法 · 结束后保存到健康")
+                    .font(.caption).foregroundStyle(.secondary)
+                activityList.disabled(retreat.phase != .idle)
             }
-            .padding()
+            .padding(.horizontal, 4)
         }
         #endif
     }
@@ -132,6 +117,7 @@ public struct RetreatSessionView: View {
                     }
                 }
                 .buttonStyle(.plain)
+                .accessibilityValue(retreat.selectedActivity == kind ? "已选中" : "未选中")
             }
         }
     }
@@ -141,36 +127,27 @@ public struct RetreatSessionView: View {
     private var activeRetreatView: some View {
         ScrollView {
             VStack(spacing: watchCompact ? 8 : 14) {
-                Label("洗髓中", systemImage: CultivationStatusTag.refining.systemImage)
+                Label(retreat.phase == .paused ? "已暂停" : "训练中", systemImage: retreat.phase == .paused ? "pause.fill" : CultivationStatusTag.refining.systemImage)
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(store.majorRealm.primary)
-
-                ZStack {
-                    RealmSealIconView(
-                        major: store.majorRealm,
-                        minor: store.minorStage,
-                        size: sealSize,
-                        showMistParticles: !watchCompact
-                    )
-                    .scaleEffect(retreat.spiritPulse != nil ? 1.06 : 1)
-                    .animation(XiuxianMotion.tribulationPeak, value: retreat.spiritPulse)
-
-                    if let pulse = retreat.spiritPulse {
-                        Text("+\(Int(pulse))")
-                            .font(.title3.weight(.bold))
-                            .foregroundStyle(store.majorRealm.primary)
-                            .offset(y: -sealSize * 0.55)
-                            .transition(.scale.combined(with: .opacity))
-                    }
-                }
-
-                Text(retreat.selectedActivity.rawValue)
-                    .font(.headline)
 
                 Text(formattedElapsed(retreat.elapsed))
                     .font(.system(.title3, design: .rounded).monospacedDigit())
 
+                targetProgress
                 metricsRow
+
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        pauseControl
+                        endControl
+                    }
+                    .fixedSize(horizontal: true, vertical: false)
+                    VStack {
+                        pauseControl
+                        endControl
+                    }
+                }
 
                 VStack(spacing: 4) {
                     Text("本场灵力")
@@ -189,14 +166,66 @@ public struct RetreatSessionView: View {
                 )
                 .padding(.horizontal, 4)
 
-                Button("收功", role: .destructive) {
-                    Task { await retreat.endRetreat() }
+                ZStack {
+                    RealmSealIconView(
+                        major: store.majorRealm,
+                        minor: store.minorStage,
+                        size: sealSize,
+                        showMistParticles: !watchCompact
+                    )
+                    .scaleEffect(retreat.spiritPulse != nil ? 1.06 : 1)
+                    .animation(reduced ? nil : XiuxianMotion.tribulationPeak, value: retreat.spiritPulse)
+
+                    if let pulse = retreat.spiritPulse {
+                        Text("+\(Int(pulse))")
+                            .font(.title3.weight(.bold))
+                            .foregroundStyle(store.majorRealm.primary)
+                            .offset(y: -sealSize * 0.55)
+                            .transition(.scale.combined(with: .opacity))
+                    }
                 }
-                .buttonStyle(.bordered)
             }
             .padding(.vertical, 4)
             .frame(maxWidth: .infinity)
         }
+    }
+
+    @ViewBuilder private var targetProgress: some View {
+        if retreat.targetMinutes > 0 {
+            let target = Double(retreat.targetMinutes * 60)
+            VStack(spacing: 3) {
+                ProgressView(value: min(1, max(0, retreat.elapsed / target)))
+                    .tint(store.majorRealm.primary)
+                    .accessibilityLabel("时长目标")
+                if retreat.goalReached {
+                    Label("已达成 \(retreat.targetMinutes) 分钟", systemImage: "checkmark.circle.fill")
+                        .foregroundStyle(store.majorRealm.primary)
+                } else {
+                    Text("还差 " + formattedElapsed(ceil(max(0, target - retreat.elapsed))))
+                        .monospacedDigit()
+                }
+            }
+            .font(.caption2)
+        }
+    }
+
+    private var endControl: some View {
+        Button { confirmEnd = true } label: {
+            Text("结束").frame(minWidth: 44, minHeight: 32)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityLabel("结束训练并保存")
+    }
+
+    private var pauseControl: some View {
+        Button {
+            retreat.togglePause()
+        } label: {
+            Label(retreat.phase == .paused ? "继续" : "暂停",
+                  systemImage: retreat.phase == .paused ? "play.fill" : "pause.fill")
+        }
+        .buttonStyle(.borderedProminent)
+        .tint(retreat.phase == .paused ? Color.green : Color.orange)
     }
 
     private var metricsRow: some View {
@@ -205,7 +234,7 @@ public struct RetreatSessionView: View {
             if let hr = retreat.heartRate {
                 metricChip(title: "心率", value: String(format: "%.0f", hr))
             }
-            metricChip(title: "修为", value: "\(Int(store.experience))")
+
         }
         .font(.caption2)
     }
@@ -222,6 +251,21 @@ public struct RetreatSessionView: View {
 
     // MARK: - 收功
 
+    private var sessionSummary: some View {
+        VStack(spacing: 8) {
+            Text(retreat.selectedActivity.rawValue)
+            LabeledContent("有效时长", value: formattedElapsed(retreat.elapsed))
+            targetProgress
+            LabeledContent("活动能量", value: String(format: "%.0f 千卡", retreat.activeKcal))
+            LabeledContent("本场灵力", value: String(format: "+%.1f", retreat.sessionSpiritGained))
+                .foregroundStyle(store.majorRealm.primary)
+            if let warning = store.persistenceWarning {
+                Text(warning).font(.caption).foregroundStyle(.orange)
+            }
+        }
+        .font(.subheadline.monospacedDigit())
+    }
+
     private var completedView: some View {
         ScrollView {
             VStack(spacing: 12) {
@@ -230,13 +274,14 @@ public struct RetreatSessionView: View {
                     .foregroundStyle(store.majorRealm.primary)
                 Text("闭关圆满")
                     .font(.headline)
-                Text("本场吸纳灵力 \(Int(retreat.sessionSpiritGained))")
-                    .font(.subheadline)
+                Label("已保存到健康", systemImage: "checkmark.circle")
+                    .font(.caption)
+                sessionSummary
                 Text("\(store.majorRealm.title) · \(store.minorStage.title)")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
-                Button("继续修行") {
+                Button("完成") {
                     retreat.resetToIdle()
                     dismiss()
                 }
@@ -261,6 +306,9 @@ public struct RetreatSessionView: View {
                     .foregroundStyle(.secondary)
                     .padding(.horizontal)
 
+                if retreat.elapsed > 0 || retreat.sessionSpiritGained > 0 {
+                    sessionSummary
+                }
                 Button("返回") {
                     retreat.resetToIdle()
                     dismiss()

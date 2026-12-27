@@ -4,8 +4,9 @@ import WatchKit
 #endif
 
 public struct TribulationOutcomeOverlay: View {
+    @Environment(\.accessibilityReduceMotion) private var reduced
     let outcome: TribulationOutcome
-    /// 正在突破的大境界（1…8）；飞升前最后一劫为 8。
+    /// 使用结算前的境界展示对应挑战。
     var breakingFromMajor: Int = 1
     @Binding var isPresented: Bool
     var onFinished: () -> Void = {}
@@ -31,7 +32,7 @@ public struct TribulationOutcomeOverlay: View {
         onFinished: @escaping () -> Void = {}
     ) {
         self.outcome = outcome
-        self.breakingFromMajor = max(1, min(8, breakingFromMajor))
+        self.breakingFromMajor = max(1, min(CultivationCurve.maxMajor - 1, breakingFromMajor))
         self._isPresented = isPresented
         self.onFinished = onFinished
     }
@@ -39,16 +40,27 @@ public struct TribulationOutcomeOverlay: View {
     public var body: some View {
         ZStack {
             backdrop
-            ringAccent
-            lightningLayer
-            mistBurst
+            if !reduced {
+                ringAccent
+                lightningLayer
+                mistBurst
+            }
             titleLabel
         }
         .compositingGroup()
         .transition(.opacity.combined(with: .scale(0.98)))
         .onAppear {
             sealMajor = fromRealm
-            runSequence()
+            if reduced {
+                sealMajor = outcome == .success ? toRealm : fromRealm
+                titleOpacity = 1
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                    isPresented = false
+                    onFinished()
+                }
+            } else {
+                runSequence()
+            }
         }
         .offset(x: shake)
     }

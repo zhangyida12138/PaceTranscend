@@ -60,8 +60,8 @@ public struct CultivationAboutView: View {
                 .cultivationDisplayFont(.headline, weight: .semibold)
             bullet("沟通灵脉：读取活动能量、步数、锻炼、睡眠、静息心率、HRV 等，仅用于计算本机修为与渡劫判定。")
             bullet("定位：可选，仅用于天气异象背景；拒绝后使用随机异象，不反复索取。")
-            bullet("天气：通过 Open-Meteo 按坐标获取天气码，不绑定账号。")
-            bullet("无账号、无广告追踪、不上传修为存档；进度保存在本机 App Group。")
+            bullet("天气：开启后，向 Open-Meteo 发送保留一位小数的经纬度以获取天气码，不绑定账号。")
+            bullet("无账号、无广告追踪、不上传修为存档；进度及结算所需的活动计数、心率基线可同步至配对设备。")
         }
         .cultivationInsetCard()
     }
@@ -98,7 +98,7 @@ public struct CultivationAboutCompactView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text("步履飞升")
                 .font(.headline)
-            Text("娱乐养成 · 非医疗。数据仅本机。详情请在 iPhone 洞府侧殿查看。")
+            Text("娱乐养成 · 非医疗。修为可与手机同步。详情请在 iPhone 的「设置 › 关于与隐私」查看。")
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }

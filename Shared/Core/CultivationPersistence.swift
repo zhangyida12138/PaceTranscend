@@ -8,8 +8,9 @@ public enum CultivationPersistence {
 
     private static let dayKeyFormatter: DateFormatter = {
         let f = DateFormatter()
-        f.calendar = Calendar.current
         f.locale = Locale(identifier: "en_US_POSIX")
+        f.calendar = Calendar(identifier: .gregorian)
+        f.timeZone = .autoupdatingCurrent
         f.dateFormat = "yyyy-MM-dd"
         return f
     }()
@@ -44,8 +45,8 @@ public enum CultivationPersistence {
         return try? Data(contentsOf: url)
     }
 
-    public static func writeStateData(_ data: Data) throws {
-        guard let url = stateFileURL() else { return }
+    public static func writeStateData(_ data: Data, to location: URL? = stateFileURL()) throws {
+        guard let url = location else { throw CocoaError(.fileNoSuchFile) }
         try FileManager.default.createDirectory(
             at: url.deletingLastPathComponent(),
             withIntermediateDirectories: true

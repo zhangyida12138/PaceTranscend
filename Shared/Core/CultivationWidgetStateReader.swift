@@ -41,7 +41,11 @@ public enum CultivationWidgetStateReader {
     }
 
     public static func load() -> CultivationWidgetState {
-        guard let snap = readSnapshot() else { return .placeholder }
+        guard let snap = readSnapshot() else {
+            return CultivationWidgetState(major: 1, minor: 1, experience: 0,
+                awaitingTribulation: false, progressPercent: 0,
+                majorTitle: "待同步", minorTitle: "打开应用", symbolName: "arrow.triangle.2.circlepath")
+        }
         let major = max(1, min(CultivationCurve.maxMajor, snap.major))
         let minor = max(1, min(4, snap.minor))
         let realm = MajorRealm.clampedMajor(major)

@@ -24,17 +24,27 @@ public enum HealthKitAsyncQueries {
         predicate: NSPredicate,
         healthStore: HKHealthStore
     ) async throws -> Double {
+        try await optionalSum(type: type, unit: unit, predicate: predicate, healthStore: healthStore) ?? 0
+    }
+
+    static func optionalSum(
+        type: HKQuantityType, unit: HKUnit, predicate: NSPredicate, healthStore: HKHealthStore
+    ) async throws -> Double? {
         try await withCheckedThrowingContinuation { continuation in
             let query = HKStatisticsQuery(
                 quantityType: type,
                 quantitySamplePredicate: predicate,
                 options: .cumulativeSum
             ) { _, stats, error in
+                if let hkError = error as? HKError, hkError.code == .errorNoData {
+                    continuation.resume(returning: nil)
+                    return
+                }
                 if let error {
                     continuation.resume(throwing: error)
                     return
                 }
-                continuation.resume(returning: stats?.sumQuantity()?.doubleValue(for: unit) ?? 0)
+                continuation.resume(returning: stats?.sumQuantity()?.doubleValue(for: unit))
             }
             healthStore.execute(query)
         }
@@ -146,9 +156,7 @@ public enum HealthKitAsyncQueries {
     ) async throws -> HKActivitySummary? {
         var startComponents = calendar.dateComponents([.year, .month, .day], from: day)
         startComponents.calendar = calendar
-        guard let nextDay = calendar.date(byAdding: .day, value: 1, to: day) else { return nil }
-        var endComponents = calendar.dateComponents([.year, .month, .day], from: nextDay)
-        endComponents.calendar = calendar
+        let endComponents = startComponents
 
         return try await withCheckedThrowingContinuation { continuation in
             let predicate = HKQuery.predicate(
@@ -173,9 +181,10 @@ public enum HealthKitAsyncQueries {
     ) async throws -> Double? {
         let samples = try await categorySamples(.sleepAnalysis, start: start, end: end, healthStore: healthStore)
         let asleep = SleepAnalysis.asleepSampleValues
-        let total = samples
-            .filter { asleep.contains($0.value) }
-            .reduce(0.0) { $0 + $1.endDate.timeIntervalSince($1.startDate) }
+        let total = CultivationSpiritFormulas.coveredSeconds(samples.compactMap { sample in
+            guard asleep.contains(sample.value) else { return nil }
+            return (max(start, sample.startDate), min(end, sample.endDate))
+        })
         return total > 0 ? total / 3600 : nil
     }
 
@@ -185,7 +194,9 @@ public enum HealthKitAsyncQueries {
         healthStore: HKHealthStore
     ) async throws -> Double {
         let samples = try await categorySamples(.appleStandHour, start: start, end: end, healthStore: healthStore)
-        return Double(samples.filter { $0.value == HKCategoryValueAppleStandHour.stood.rawValue }.count)
+        let hours = samples.filter { $0.value == HKCategoryValueAppleStandHour.stood.rawValue }
+            .compactMap { Calendar.current.dateInterval(of: .hour, for: $0.startDate)?.start }
+        return Double(Set(hours).count)
     }
 }
 
@@ -199,4 +210,32 @@ public enum SleepAnalysis {
         HKCategoryValueSleepAnalysis.asleepDeep.rawValue,
         HKCategoryValueSleepAnalysis.asleepREM.rawValue
     ]
+}
+
+extension HealthKitAsyncQueries {
+    /// 仅在用户查看趋势时读取一个指标。保留缺失日期，不用零补齐。
+    static func practiceDays(_ metric: PracticeMetric, store: HKHealthStore, period: PracticePeriod) async throws -> [PracticeDay] {
+        try await practiceDays(metric, store: store, dates: period.dates, end: period.end)
+    }
+
+    static func practiceDays(_ metric: PracticeMetric, store: HKHealthStore, dates: [Date], end: Date) async throws -> [PracticeDay] {
+        guard let start = dates.first else { return [] }
+        let kind: HKQuantityTypeIdentifier
+        let unit: HKUnit
+        switch metric {
+        case .steps: kind = .stepCount; unit = .count()
+        case .exercise: kind = .appleExerciseTime; unit = .minute()
+        case .energy: kind = .activeEnergyBurned; unit = .kilocalorie()
+        }
+        let predicate = HKQuery.predicateForSamples(withStart: start, end: end)
+        let query = HKStatisticsCollectionQueryDescriptor(
+            predicate: .quantitySample(type: HKQuantityType(kind), predicate: predicate),
+            options: .cumulativeSum, anchorDate: start, intervalComponents: DateComponents(day: 1)
+        )
+        let result = try await query.result(for: store)
+        return dates.map { date in
+            let quantity = result.statistics(for: date)?.sumQuantity()
+            return PracticeDay(date: date, value: quantity.map { Int($0.doubleValue(for: unit)) })
+        }
+    }
 }

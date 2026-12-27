@@ -3,10 +3,10 @@ import HealthKit
 
 /// 闭关锻炼类型（映射 HealthKit 体能训练）。
 public enum RetreatActivityKind: String, CaseIterable, Identifiable, Sendable {
-    case running = "疾走修炼"
-    case walking = "行走悟道"
-    case strength = "演武淬体"
-    case mindful = "静坐吐纳"
+    case running = "跑步修炼"
+    case walking = "步行悟道"
+    case strength = "力量训练"
+    case mindful = "身心训练"
 
     public var id: String { rawValue }
 
